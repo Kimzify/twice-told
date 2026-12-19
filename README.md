@@ -2,7 +2,21 @@
 
 Tell a short true story from your life, in any language you like, and get the scenes from 100 classic books where someone lives through something similar.
 
-**Status:** the search works from the command line, and in a first website that runs on our own computer. The page itself is still being drawn, so it is not in this repository yet.
+![The first page: a box to write a story in, in front of a painted library where eight small characters wait](docs/screenshots/story.jpg)
+
+**Status:** the search works from the command line and on a website, which is online for invited friends. The page itself (its drawings and animations) is not in this repository yet.
+
+## The website
+
+While the search runs, eight painted friends do what the program is really doing: they look along the shelves, bring twenty books to the table, read them and choose.
+
+| The friends read the twenty scenes | The scene opens as a book |
+|---|---|
+| ![The characters at a long table with a pile of books. One holds a magnifying glass over a page](docs/screenshots/reading.jpg) | ![An open book. On the left the title and the story, on the right a scene from Adventures of Huckleberry Finn](docs/screenshots/scene.jpg) |
+
+![A wooden cabinet with the eight friends: Luma, Mori, Folio, Pip, Nook, Nova, Inki and Quill](docs/screenshots/friends.jpg)
+
+The characters were made with AI. [deploy/DEPLOY.md](deploy/DEPLOY.md) explains how the site is put online.
 
 ## How it works
 
