@@ -1,0 +1,304 @@
+"""The website: the library page, connected to the real search.
+
+    uv run --env-file cloud.env python -m twice_told.web
+
+Then open http://127.0.0.1:8000. Every search costs about 1.3 cents. How to put it online is in
+deploy/DEPLOY.md.
+
+The page is design/app (index.html, css/, js/, assets/, data/). index.html is read again for every
+visit and never changed on disk: on the way out it is marked as live and gets the real size of the
+library. Served by any other server, or opened without this one, it stays the preview.
+
+Every search is saved with its answer (saved.py), unless the person asks us not to.
+
+Settings, all optional on your own computer:
+    TWICE_TOLD_INVITE   a secret. Only people who opened /join/<secret> get in. Needed online.
+    TWICE_TOLD_HOSTS    the names the site answers to, with commas between them. Needed online.
+    TWICE_TOLD_LIMIT    paid searches a day, for everyone together
+    UMAMI_WEBSITE_ID    turns on the visitor statistics
+    K_SERVICE, PORT     set by Cloud Run. Without K_SERVICE, only this computer can open the site
+"""
+
+import hashlib
+import hmac
+import json
+import os
+import re
+import sqlite3
+import time
+import uuid
+from collections import Counter
+from collections.abc import Iterator
+from concurrent.futures import Future, ThreadPoolExecutor
+from typing import Literal
+
+import uvicorn
+from fastapi import FastAPI, HTTPException, Request, Response
+from fastapi.responses import HTMLResponse, RedirectResponse, StreamingResponse
+from fastapi.staticfiles import StaticFiles
+from pydantic import BaseModel
+from starlette.middleware.trustedhost import TrustedHostMiddleware
+
+from twice_told.care import needs_help
+from twice_told.clean import DB_PATH
+from twice_told.download import ROOT
+from twice_told.rerank import MODEL, pick, rerank
+from twice_told.saved import KEEP_DAYS, now, store
+from twice_told.scenes import blocked
+from twice_told.search import name, search
+
+APP = ROOT / "design" / "app"
+PAGE = APP / "index.html"
+HOST, PORT = "127.0.0.1", 8000
+SHORTEST, LONGEST = 50, 1000  # characters, the same as in the page
+PEEK = 420  # characters of each scene that the magnifying glass can show
+
+INVITE = os.environ.get("TWICE_TOLD_INVITE", "")
+HOSTS = [h.strip() for h in os.environ.get("TWICE_TOLD_HOSTS", "").split(",") if h.strip()]
+LIMIT = int(os.environ.get("TWICE_TOLD_LIMIT", "100"))  # a day, for everyone together
+LIMIT_EACH = 20  # a day, for one browser. Only in memory: LIMIT is the one that guards the money
+UMAMI = os.environ.get("UMAMI_WEBSITE_ID", "")
+COOKIE = "twice_told"
+
+told: Counter[tuple[str, str]] = Counter()  # day and browser: how many searches
+helpers = ThreadPoolExecutor(4)  # for the help check, which runs next to the search
+
+app = FastAPI(docs_url=None, redoc_url=None, openapi_url=None)
+# Without this, another website could reach the search through a name that points to this computer.
+app.add_middleware(TrustedHostMiddleware, allowed_hosts=[HOST, "localhost", *HOSTS])
+
+
+@app.middleware("http")
+async def at_the_door(request: Request, call_next) -> Response:
+    """Only invited browsers get in. Every reply says what browsers and search engines may do with it."""
+    if INVITE and not request.url.path.startswith("/join/") and not visitor(request):
+        reply = HTMLResponse(CLOSED, 403)
+    else:
+        reply = await call_next(request)
+    # Browsers may keep the page's files, but must ask if they changed. Otherwise old and new files mix.
+    reply.headers.setdefault("Cache-Control", "no-cache")
+    reply.headers["X-Robots-Tag"] = "noindex, nofollow"
+    reply.headers["X-Content-Type-Options"] = "nosniff"
+    reply.headers["X-Frame-Options"] = "DENY"
+    reply.headers["Referrer-Policy"] = "strict-origin-when-cross-origin"
+    return reply
+
+
+CLOSED = """<!DOCTYPE html><html lang="en"><meta charset="utf-8"><title>Twice Told</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<body style="margin:0;min-height:100vh;display:grid;place-items:center;background:#f6e9cd;color:#4a2c1c;
+font:20px/1.5 Palatino,Georgia,serif;text-align:center"><div style="padding:24px;max-width:26em">
+<h1 style="margin:0 0 8px">The library is closed</h1>
+It is open to invited friends for now. If you have an invite link, please open it again.</div></body></html>"""
+
+
+def signed(browser: str) -> str:
+    """A cookie that only we can make. A new invite secret makes all the old cookies worthless."""
+    return f"{browser}.{hmac.new(INVITE.encode(), browser.encode(), hashlib.sha256).hexdigest()}"
+
+
+def visitor(request: Request) -> str:
+    """The random number of an invited browser, or nothing. It is never saved with a story."""
+    cookie = request.cookies.get(COOKIE, "")
+    browser = cookie.partition(".")[0]
+    return browser if browser and hmac.compare_digest(cookie.encode(), signed(browser).encode()) else ""
+
+
+@app.get("/join/{code}")
+def join(code: str, request: Request) -> Response:
+    """The invite link. It leaves a cookie and goes to the page, so the secret is not in the address."""
+    if not INVITE or not hmac.compare_digest(code.encode(), INVITE.encode()):
+        return HTMLResponse(CLOSED, 403)
+    reply = RedirectResponse("/", 303)
+    if not visitor(request):
+        reply.set_cookie(
+            COOKIE, signed(uuid.uuid4().hex), max_age=KEEP_DAYS * 86400,
+            httponly=True, samesite="lax", secure=request.url.hostname not in (HOST, "localhost"),
+        )  # fmt: skip
+    return reply
+
+
+class Story(BaseModel):
+    story: str
+    save: bool = True
+
+
+class Vote(BaseModel):
+    id: str  # which search
+    vote: Literal["up", "down"]
+    scene: int | None = None  # which of the shown scenes, or None when nothing was shown
+
+
+@app.get("/")
+def page() -> HTMLResponse:
+    if not PAGE.exists():
+        raise HTTPException(404, f"{PAGE.relative_to(ROOT)} is missing. It is not in git yet.")
+    return HTMLResponse(connect(PAGE.read_text(encoding="utf-8"), *library()))
+
+
+def library() -> tuple[int, int]:
+    """How many scenes and books there are."""
+    db = sqlite3.connect(DB_PATH)
+    counts = db.execute("SELECT COUNT(*), COUNT(DISTINCT book_id) FROM passages").fetchone()
+    db.close()
+    return counts
+
+
+def connect(html: str, scenes: int, books: int) -> str:
+    """The page marked as live, with the real size of the library for its captions."""
+    live = f'<body data-live="true" data-scenes="{scenes}" data-books="{books}" data-unit="books"'
+    html = re.sub(r"<body\b", live, html, count=1)
+    if re.fullmatch(r"[0-9a-f-]{36}", UMAMI):
+        # Counts visits without cookies. The page never gives it a word of the story.
+        script = f'<script defer src="https://cloud.umami.is/script.js" data-website-id="{UMAMI}"></script>'
+        html = html.replace("</head>", f"  {script}\n</head>", 1)
+    return html
+
+
+@app.post("/api/search")
+def api_search(body: Story, request: Request) -> StreamingResponse:
+    story = " ".join(body.story.split())
+    if not SHORTEST <= len(story) <= LONGEST:
+        raise HTTPException(422, f"A story has {SHORTEST} to {LONGEST} characters.")
+    me = (now().date().isoformat(), visitor(request))
+    if INVITE and told[me] >= LIMIT_EACH:
+        raise HTTPException(429, "you")
+    if not store().take(LIMIT):
+        raise HTTPException(429, "full")
+    told[me] += 1
+    lines = (json.dumps(step, ensure_ascii=False) + "\n" for step in steps(story, body.save))
+    return StreamingResponse(lines, media_type="application/x-ndjson")
+
+
+def steps(story: str, save: bool = True) -> Iterator[dict]:
+    """Tell the page when each real step is done. The story is never printed."""
+    help_check = helpers.submit(needs_help, story)
+    started = time.monotonic()
+    ordered: list[dict] = []
+    try:
+        ordered = search(story)
+        yield {"step": "found", "books": [peek(c) for c in ordered]}
+        found = time.monotonic()
+        ordered = read(story, ordered)
+        picked = pick(ordered)
+        scenes = [show(scene) for scene in picked]
+        done = time.monotonic()
+        print(f"search {found - started:.1f} s, reading {done - found:.1f} s, {len(scenes)} shown")
+        seconds = {"search": round(found - started, 1), "reading": round(done - found, 1)}
+        search_id = keep(story, ordered, picked, scenes, seconds=seconds) if save else None
+        yield {"step": "done", "id": search_id, "results": scenes, "help": answer_of(help_check)}
+    except Exception as e:
+        # Only the kind of error: its message could hold the story.
+        print(f"search failed: {type(e).__name__} {getattr(e, 'status_code', '')}")
+        why = "blocked" if blocked(e) else "broken"
+        if save:
+            keep(story, ordered, failed=why)
+        yield {"step": "failed", "why": why, "help": answer_of(help_check)}
+
+
+def answer_of(help_check: Future) -> bool:
+    """The help check is usually ready long before the search. Nobody waits long for it."""
+    try:
+        return help_check.result(timeout=5)
+    except Exception:
+        return False
+
+
+def read(story: str, candidates: list[dict]) -> list[dict]:
+    """Rerank, and try once more after a wrong answer or a busy server. The second try is paid too."""
+    try:
+        return rerank(story, candidates, MODEL)[0]
+    except Exception as e:
+        if blocked(e) or not store().take(LIMIT):
+            raise
+        print(f"reading again after {type(e).__name__} {getattr(e, 'status_code', '')}")
+        return rerank(story, candidates, MODEL)[0]
+
+
+def peek(scene: dict) -> dict:
+    """The title and the first words of a scene, for the magnifying glass."""
+    words = " ".join(scene["text"].split())
+    return {"title": name(scene)[0], "text": words if len(words) <= PEEK else words[:PEEK].rsplit(" ", 1)[0]}
+
+
+def keep(
+    story: str,
+    ordered: list[dict],
+    picked: list[dict] = (),
+    scenes: list[dict] = (),
+    seconds: dict | None = None,
+    failed: str = "",
+) -> str | None:
+    """Save a search with what was really asked and shown. A problem here must not cost the person the answer."""
+    search_id = uuid.uuid4().hex
+    row = {
+        "id": search_id,
+        "story": story,
+        "model": MODEL,
+        "seconds": seconds,
+        "failed": failed,
+        # Without the text of the scenes, which is in our own database under the same number.
+        "shown": [
+            {"id": p["id"], "book_id": p["book_id"]} | {k: v for k, v in s.items() if k != "text"}
+            for p, s in zip(picked, scenes, strict=True)
+        ],
+        # The other scenes too: the ones that were not shown are as useful for improving the search.
+        "read": [{k: s.get(k) for k in ("id", "book_id", "title", "score", "grade", "reason")} for s in ordered],
+    }
+    try:
+        store().add(row)
+    except Exception as e:
+        print(f"not saved: {type(e).__name__}")
+        return None
+    return search_id
+
+
+@app.post("/api/feedback", status_code=204)
+def api_feedback(body: Vote) -> None:
+    """Add a thumb up or down to a saved search. The last vote for a scene counts."""
+    asked = store().get(body.id) if re.fullmatch(r"[0-9a-f]{32}", body.id) else None
+    if not asked:
+        raise HTTPException(404, "This search is not saved, so it can't get feedback.")
+    shown = len(asked["shown"])
+    if not (body.scene is None if shown == 0 else body.scene is not None and 0 <= body.scene < shown):
+        raise HTTPException(422, "There is no such scene in this answer.")
+    store().note(body.id, "votes", body.scene, body.vote)
+
+
+def show(scene: dict) -> dict:
+    """Only what the page needs."""
+    title, collection, place = name(scene)
+    places = [f"in {collection}" if collection else "", place]
+    db = sqlite3.connect(DB_PATH)
+    (last,) = db.execute(
+        "SELECT MAX(position) FROM passages WHERE book_id = ? AND chapter = ?",
+        (scene["book_id"], scene["chapter"]),
+    ).fetchone()
+    db.close()
+    return {
+        "title": title,
+        "author": scene["author"],
+        "place": ", ".join(p for p in places if p) or "no chapter title",
+        "grade": scene["grade"],
+        "reason": scene["reason"],
+        "text": scene["text"],
+        "before": scene["position"] > 1,  # the chapter starts earlier than this scene
+        "after": scene["position"] < last,
+    }
+
+
+# The page's own files. Added after the routes above, so they never hide the search.
+for folder in ("css", "js", "assets", "data"):
+    app.mount(f"/{folder}", StaticFiles(directory=APP / folder, check_dir=False), name=folder)
+
+
+def main() -> None:
+    online = "K_SERVICE" in os.environ  # only Cloud Run sets this
+    if online and not (INVITE and HOSTS):
+        raise SystemExit("Online, the site needs TWICE_TOLD_INVITE and TWICE_TOLD_HOSTS: every search costs money.")
+    # Cloud Run keeps its own list of requests. Here, the list would hold the invite link.
+    uvicorn.run(app, host="0.0.0.0" if online else HOST, port=int(os.environ["PORT"]) if online else PORT, access_log=not online)
+
+
+if __name__ == "__main__":
+    main()

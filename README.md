@@ -2,7 +2,7 @@
 
 Tell a short true story from your life, in any language you like, and get the scenes from 100 classic books where someone lives through something similar.
 
-**Status:** the search works from the command line. The website is next.
+**Status:** the search works from the command line, and in a first website that runs on our own computer. The page itself is still being drawn, so it is not in this repository yet.
 
 ## How it works
 
@@ -107,12 +107,13 @@ uv run python -m pytest
 
 ## Privacy
 
-Your story is sent to Google's Gemini API, to make its vector and to compare it with the scenes. The program itself does not save it.
+Your story is sent to Google's Gemini API, to make its vector and to compare it with the scenes. The command-line search does not save it. The website saves your story with the answer for 6 months, to check how good the search is, unless you tick "Don't save my story". It never saves who you are. [deploy/DEPLOY.md](deploy/DEPLOY.md) has the details.
 
 ## More to read
 
 | | |
 |---|---|
+| [deploy/DEPLOY.md](deploy/DEPLOY.md) | How to put the website online, and what it keeps about people |
 | [PLAN.md](PLAN.md) | The stages of the project, and the list of novels |
 | [trial/embedding-instructions.md](trial/embedding-instructions.md) | How one sentence of instruction improved the search |
 

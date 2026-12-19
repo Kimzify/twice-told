@@ -1,0 +1,184 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Twice Told: check the answers</title>
+<style>
+  :root { --ink: #3c2a1e; --soft: #75604f; --line: #dccdb2; --page: #fffaf0; --rust: #9c3f27; }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: #f4ead6; color: var(--ink); font: 16px/1.55 system-ui, sans-serif; }
+  main { max-width: 900px; margin: 0 auto; padding: 28px 20px 80px; }
+  h1 { margin: 0 0 4px; font: 700 30px/1.2 Palatino, Georgia, serif; }
+  .lead { margin: 0 0 20px; color: var(--soft); max-width: 62ch; }
+  #numbers { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; margin: 0 0 20px; }
+  #numbers div { background: var(--page); border: 1px solid var(--line); border-radius: 10px; padding: 10px 14px; }
+  #numbers b { display: block; font-size: 24px; font-variant-numeric: tabular-nums; line-height: 1.3; }
+  #numbers span, small { color: var(--soft); font-size: 13.5px; }
+  .filter { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 14px; }
+  button { font: inherit; font-size: 14px; color: inherit; cursor: pointer; background: none; border: 1px solid var(--line); border-radius: 8px; padding: 5px 12px; }
+  button:hover { border-color: var(--soft); }
+  button:focus-visible, summary:focus-visible { outline: 3px solid var(--rust); outline-offset: 2px; }
+  .filter button[aria-pressed=true] { background: var(--ink); color: #fff; border-color: var(--ink); }
+  article { background: var(--page); border: 1px solid var(--line); border-radius: 12px; padding: 18px 20px; margin-bottom: 16px; }
+  article > header { display: flex; flex-wrap: wrap; gap: 4px 14px; align-items: center; }
+  article > header button { margin-inline-start: auto; color: var(--rust); }
+  .story { margin: 8px 0 14px; font: 19px/1.6 Palatino, Georgia, serif; white-space: pre-wrap; overflow-wrap: anywhere; }
+  .scene { border-top: 1px solid var(--line); padding: 12px 0; }
+  .scene p { margin: 4px 0 8px; }
+  .scene details p { white-space: pre-wrap; max-height: 320px; overflow: auto; }
+  .marks { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+  [data-mark=right][aria-pressed=true] { background: #4d6b2c; border-color: #4d6b2c; color: #fff; }
+  [data-mark=partly][aria-pressed=true] { background: #95690f; border-color: #95690f; color: #fff; }
+  [data-mark=wrong][aria-pressed=true] { background: var(--rust); border-color: var(--rust); color: #fff; }
+  summary { cursor: pointer; color: var(--soft); font-size: 14px; }
+  .others { overflow-x: auto; }
+  table { border-collapse: collapse; font-size: 14px; margin-top: 6px; }
+  td, th { text-align: start; vertical-align: top; padding: 4px 12px 4px 0; }
+  #said { color: var(--rust); min-height: 1.5em; margin: 0; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Check the answers</h1>
+  <p class="lead">Read the story, then mark each scene. Right: the same experience. Partly: similar, with an important difference. Wrong: only the topic or the mood, or less.</p>
+  <div id="numbers"></div>
+  <div class="filter" role="group" aria-label="Show">
+    <button data-show="all" aria-pressed="true">All</button>
+    <button data-show="open" aria-pressed="false">Not marked yet</button>
+    <button data-show="down" aria-pressed="false">Thumbs down</button>
+    <button data-show="none" aria-pressed="false">Nothing shown</button>
+    <button data-show="failed" aria-pressed="false">Failed</button>
+  </div>
+  <p id="said" role="status"></p>
+  <div id="list"></div>
+</main>
+<script>
+// Stories are always added as text, never as HTML: anyone could have typed anything.
+const el = (tag, text = '', name = '') => Object.assign(document.createElement(tag), { textContent: text, className: name });
+const $ = s => document.querySelector(s);
+const key = n => (n === null ? 'none' : `scene${n + 1}`);
+const THUMB = { up: 'Thumbs up from the person', down: 'Thumbs down from the person' };
+let data, showing = 'all';
+
+const SHOW = {
+  all: () => true,
+  open: r => !r.failed && (r.shown.length ? r.shown.some((_, n) => !r.marks[key(n)]) : !r.marks.none),
+  down: r => Object.values(r.votes).includes('down'),
+  none: r => !r.failed && !r.shown.length,
+  failed: r => Boolean(r.failed),
+};
+
+async function post(path, body) {
+  $('#said').textContent = '';
+  const reply = await fetch(path, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) }).catch(() => null);
+  if (!reply?.ok) {
+    $('#said').textContent = 'That could not be saved. Is the review program still running?';
+    return false;
+  }
+  data.numbers = (await reply.json()).numbers;
+  numbers();
+  return true;
+}
+
+function numbers() {
+  $('#numbers').replaceChildren(...Object.entries(data.numbers).map(([name, n]) => {
+    const box = el('div');
+    const simple = typeof n === 'number';
+    box.append(el('b', simple ? n : n.whole ? `${Math.round((100 * n.part) / n.whole)}%` : '–'));
+    box.append(el('span', simple ? name : `${name}${n.whole ? ` (${n.part} of ${n.whole})` : ''}`));
+    return box;
+  }));
+}
+
+function marks(row, n) {
+  const line = el('div', '', 'marks');
+  const paint = () => line.querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', row.marks[key(n)] === b.dataset.mark));
+  for (const mark of n === null ? ['right', 'wrong'] : ['right', 'partly', 'wrong']) {
+    const b = el('button', mark[0].toUpperCase() + mark.slice(1));
+    b.dataset.mark = mark;
+    b.onclick = async () => {
+      const next = row.marks[key(n)] === mark ? null : mark;
+      if (await post('/api/mark', { id: row.id, scene: n, mark: next })) row.marks[key(n)] = next;
+      paint();
+    };
+    line.append(b);
+  }
+  const vote = row.votes[key(n)];
+  if (vote) line.append(el('small', THUMB[vote]));
+  paint();
+  return line;
+}
+
+function card(row) {
+  const a = el('article');
+  const head = el('header');
+  const time = row.seconds ? `, ${Math.round(row.seconds.search + row.seconds.reading)} seconds` : '';
+  head.append(el('small', new Date(row.time).toLocaleString('en', { dateStyle: 'medium', timeStyle: 'short' }) + time));
+  const remove = el('button', 'Delete');
+  remove.onclick = async () => {
+    if (!confirm('Delete this story and its answer forever?')) return;
+    if (await post('/api/delete', { id: row.id })) {
+      data.rows = data.rows.filter(r => r !== row);
+      a.remove();
+    }
+  };
+  head.append(remove);
+  const story = el('p', row.story, 'story');
+  story.dir = 'auto';
+  a.append(head, story);
+
+  row.shown.forEach((s, n) => {
+    const box = el('div', '', 'scene');
+    box.append(el('b', `${n + 1}. ${s.title}`), el('small', ` ${s.author}, ${s.place}. The model gave it ${s.grade} of 3.`));
+    const why = el('p', s.reason);
+    why.dir = 'auto';
+    const more = el('details');
+    more.append(el('summary', 'Read the scene'), el('p', data.texts[s.id] ?? 'This scene is not in the library on this computer.'));
+    box.append(why, more, marks(row, n));
+    a.append(box);
+  });
+  if (row.failed) a.append(el('p', row.failed === 'blocked' ? 'Google’s filter refused this story.' : 'The search failed.'));
+  else if (!row.shown.length) {
+    const box = el('div', '', 'scene');
+    box.append(el('p', 'Nothing was shown. Was that right?'), marks(row, null));
+    a.append(box);
+  }
+
+  const seen = new Set(row.shown.map(s => s.id));
+  const rest = row.read.filter(s => !seen.has(s.id));
+  if (rest.length) {
+    const more = el('details');
+    more.append(el('summary', `${rest.length} scenes that were read but not shown`));
+    const table = el('table');
+    for (const s of rest) {
+      const line = el('tr');
+      const why = el('td', s.reason ?? '');
+      why.dir = 'auto';
+      line.append(el('td', s.title), el('td', s.grade == null ? 'not graded' : `${s.grade} of 3`), why);
+      table.append(line);
+    }
+    const wide = el('div', '', 'others');
+    wide.append(table);
+    more.append(wide);
+    a.append(more);
+  }
+  return a;
+}
+
+function list() {
+  const rows = data.rows.filter(SHOW[showing]);
+  $('#list').replaceChildren(...(rows.length ? rows.map(card) : [el('p', 'Nothing here yet.')]));
+}
+
+document.querySelectorAll('[data-show]').forEach(b => (b.onclick = () => {
+  showing = b.dataset.show;
+  document.querySelectorAll('[data-show]').forEach(o => o.setAttribute('aria-pressed', o === b));
+  list();
+}));
+
+fetch('/api/searches').then(r => (r.ok ? r.json() : Promise.reject())).then(d => { data = d; numbers(); list(); })
+  .catch(() => ($('#said').textContent = 'The searches could not be read. Look at the terminal for the reason.'));
+</script>
+</body>
+</html>

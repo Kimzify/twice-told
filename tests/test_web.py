@@ -1,0 +1,279 @@
+import json
+import sqlite3
+
+import pytest
+from fastapi.testclient import TestClient
+
+from twice_told import saved, web
+
+STORY = "I hid how ill I was, because I did not want my family to worry about me."
+SCENE = {
+    "id": 1, "book_id": 1, "chapter": 1, "position": 2, "title": "Emma", "author": "Jane Austen",
+    "story": None, "part": None, "heading": "CHAPTER I", "text": "One.\n\nTwo.", "score": 0.1,
+}
+
+
+@pytest.fixture
+def client(monkeypatch, tmp_path):
+    monkeypatch.setattr(web, "show", lambda scene: {"title": scene["title"]})
+    monkeypatch.setattr(saved, "FILE", tmp_path / "searches.db")
+    monkeypatch.setattr(web, "store", saved.File)
+    monkeypatch.setattr(web, "needs_help", lambda story: "danger" in story)
+    monkeypatch.setattr(web, "INVITE", "")
+    web.told.clear()
+    return TestClient(web.app, base_url="http://127.0.0.1:8000")
+
+
+def fake(monkeypatch, grade=3, error=None):
+    asked = []
+
+    def rerank(story, scenes, model):
+        asked.append(story)
+        if error:
+            raise error
+        return [s | {"grade": grade, "reason": "r"} for s in scenes], None
+
+    monkeypatch.setattr(web, "search", lambda story: [SCENE])
+    monkeypatch.setattr(web, "rerank", rerank)
+    return asked
+
+
+def ask(client, story=STORY, **more):
+    reply = client.post("/api/search", json={"story": story, **more})
+    return [json.loads(line) for line in reply.text.splitlines()]
+
+
+def test_every_real_step_is_told_in_order(client, monkeypatch):
+    fake(monkeypatch)
+    found, done = ask(client)
+    assert found == {"step": "found", "books": [{"title": "Emma", "text": "One. Two."}]}
+    assert done == {"step": "done", "id": done["id"], "results": [{"title": "Emma"}], "help": False}
+
+
+def test_nothing_fits(client, monkeypatch):
+    fake(monkeypatch, grade=1)
+    assert ask(client)[-1]["results"] == []
+
+
+def test_the_glass_gets_the_first_whole_words():
+    text = web.peek(SCENE | {"text": "word " * 200})["text"]
+    assert len(text) <= web.PEEK and text.endswith("word")
+
+
+def test_every_search_is_saved_with_its_answer(client, monkeypatch):
+    fake(monkeypatch)
+    search_id = ask(client)[-1]["id"]
+    (row,) = saved.File().all()
+    assert (row["id"], row["story"], row["failed"]) == (search_id, STORY, "")
+    assert row["shown"] == [{"id": 1, "book_id": 1, "title": "Emma"}]
+    assert row["read"][0]["grade"] == 3 and row["read"][0]["reason"] == "r"
+    assert saved.FILE.stat().st_mode & 0o077 == 0
+
+
+def test_the_last_vote_is_added_to_the_search(client, monkeypatch):
+    fake(monkeypatch)
+    search_id = ask(client)[-1]["id"]
+    for vote in ["up", "down"]:
+        assert client.post("/api/feedback", json={"id": search_id, "vote": vote, "scene": 0}).status_code == 204
+    assert saved.File().all()[0]["votes"] == {"scene1": "down"}
+
+
+def test_feedback_when_nothing_fits(client, monkeypatch):
+    fake(monkeypatch, grade=1)
+    search_id = ask(client)[-1]["id"]
+    assert client.post("/api/feedback", json={"id": search_id, "vote": "down"}).status_code == 204
+    (row,) = saved.File().all()
+    assert row["votes"] == {"none": "down"} and row["shown"] == [] and row["read"][0]["id"] == 1
+
+
+@pytest.mark.parametrize("error", [None, ValueError("x")])
+def test_nothing_is_saved_when_the_person_says_so(client, monkeypatch, error):
+    fake(monkeypatch, error=error)
+    assert ask(client, save=False)[-1].get("id") is None
+    assert saved.File().all() == []
+
+
+def test_a_failed_search_is_saved_too(client, monkeypatch):
+    fake(monkeypatch, error=ValueError("x"))
+    ask(client)
+    (row,) = saved.File().all()
+    assert (row["failed"], row["shown"], len(row["read"])) == ("broken", [], 1)
+
+
+def test_the_answer_arrives_even_if_saving_fails(client, monkeypatch):
+    fake(monkeypatch)
+
+    def broken(self, row):
+        raise OSError
+
+    monkeypatch.setattr(saved.File, "add", broken)
+    done = ask(client)[-1]
+    assert done["results"] and done["id"] is None
+
+
+def test_help_is_offered_with_an_answer_and_without_one(client, monkeypatch):
+    fake(monkeypatch)
+    assert ask(client, STORY + " danger")[-1]["help"] is True
+    fake(monkeypatch, error=Blocked("{'error': {'code': 'safety'}}"))
+    assert ask(client, STORY + " danger")[-1] == {"step": "failed", "why": "blocked", "help": True}
+
+
+def test_the_daily_limit_holds_before_anything_is_paid(client, monkeypatch):
+    asked = fake(monkeypatch)
+    monkeypatch.setattr(web, "LIMIT", 2)
+    ask(client), ask(client)
+    reply = client.post("/api/search", json={"story": STORY})
+    assert (reply.status_code, reply.json()["detail"], len(asked)) == (429, "full", 2)
+
+
+def test_a_second_try_counts_for_the_limit(client, monkeypatch):
+    asked = fake(monkeypatch, error=ValueError("x"))
+    monkeypatch.setattr(web, "LIMIT", 1)
+    ask(client)
+    assert len(asked) == 1
+
+
+@pytest.fixture
+def online(client, monkeypatch):
+    monkeypatch.setattr(web, "INVITE", "open-sesame")
+    return client
+
+
+def test_only_invited_people_get_in(online, monkeypatch):
+    asked = fake(monkeypatch)
+    monkeypatch.setattr(web, "library", lambda: (1, 1))
+    for path in ["/", "/js/main.js", "/assets/characters/mori.webp", "/join/wrong"]:
+        assert online.get(path).status_code == 403, path
+    assert online.post("/api/search", json={"story": STORY}).status_code == 403
+    assert online.post("/api/feedback", json={"id": "x", "vote": "up"}).status_code == 403
+    online.cookies.set(web.COOKIE, "me.0000")
+    assert online.post("/api/search", json={"story": STORY}).status_code == 403
+    online.cookies.clear()
+    assert not asked
+
+    reply = online.get("/join/open-sesame", follow_redirects=False)
+    assert (reply.status_code, reply.headers["location"]) == (303, "/")
+    assert "httponly" in reply.headers["set-cookie"].lower()
+    assert ask(online)[-1]["step"] == "done"
+    monkeypatch.setattr(web, "INVITE", "a new secret")
+    assert online.post("/api/search", json={"story": STORY}).status_code == 403
+
+
+def test_one_browser_cannot_use_up_the_day(online, monkeypatch):
+    fake(monkeypatch)
+    monkeypatch.setattr(web, "LIMIT_EACH", 1)
+    online.get("/join/open-sesame", follow_redirects=False)
+    ask(online)
+    reply = online.post("/api/search", json={"story": STORY})
+    assert (reply.status_code, reply.json()["detail"]) == (429, "you")
+
+
+def test_the_visitor_is_not_saved_with_the_story(online, monkeypatch):
+    fake(monkeypatch)
+    online.get("/join/open-sesame", follow_redirects=False)
+    ask(online)
+    assert online.cookies[web.COOKIE].partition(".")[0] not in json.dumps(saved.File().all())
+
+
+def test_the_site_does_not_go_online_without_an_invite(monkeypatch):
+    monkeypatch.setenv("K_SERVICE", "twice-told")
+    monkeypatch.setattr(web, "INVITE", "")
+    monkeypatch.setattr(web.uvicorn, "run", lambda *a, **k: pytest.fail("it is open to everyone"))
+    with pytest.raises(SystemExit):
+        web.main()
+
+
+@pytest.mark.parametrize(
+    "change, status",
+    [({"id": "unknown"}, 404), ({"vote": "maybe"}, 422), ({"scene": 1}, 422), ({"scene": -1}, 422), ({"scene": None}, 422)],
+)
+def test_wrong_feedback_is_not_saved(client, monkeypatch, change, status):
+    fake(monkeypatch)
+    vote = {"id": ask(client)[-1]["id"], "vote": "up", "scene": 0} | change
+    assert client.post("/api/feedback", json=vote).status_code == status
+    assert saved.File().all()[0]["votes"] == {}
+
+
+@pytest.mark.parametrize("story", ["", "Too short.", " " * 80, "a" * 1001])
+def test_wrong_length_is_refused_before_anything_is_paid(client, monkeypatch, story):
+    asked = fake(monkeypatch)
+    assert client.post("/api/search", json={"story": story}).status_code == 422
+    assert not asked
+
+
+def test_an_error_is_tried_twice_and_never_shows_the_story(client, monkeypatch, capsys):
+    asked = fake(monkeypatch, error=ValueError(f"wrong: {STORY}"))
+    assert ask(client)[-1] == {"step": "failed", "why": "broken", "help": False}
+    printed = capsys.readouterr()
+    assert len(asked) == 2 and "family" not in printed.out + printed.err
+
+
+class Blocked(Exception):
+    status_code = 400
+
+
+def test_a_blocked_story_is_not_sent_again(client, monkeypatch):
+    asked = fake(monkeypatch, error=Blocked("{'error': {'code': 'prohibited_content'}}"))
+    assert ask(client)[-1] == {"step": "failed", "why": "blocked", "help": False}
+    assert len(asked) == 1
+
+
+def test_other_websites_cannot_use_the_search(client, monkeypatch):
+    asked = fake(monkeypatch)
+    body = json.dumps({"story": STORY})
+    # A browser sends this kind of request from any website without asking us first.
+    assert client.post("/api/search", content=body, headers={"Content-Type": "text/plain"}).status_code == 422
+    wrong = {"Host": "example.com", "Content-Type": "application/json"}
+    assert client.post("/api/search", content=body, headers=wrong).status_code == 400
+    assert not asked
+
+
+def test_page_is_marked_live_with_the_real_numbers():
+    html = web.connect('<html><body class="x"><p>body</p></body></html>', 23516, 100)
+    assert '<body data-live="true" data-scenes="23516" data-books="100" data-unit="books" class="x">' in html
+    assert html.count("data-live") == 1
+
+
+def test_statistics_only_with_a_real_id(monkeypatch):
+    page = "<html><head></head><body></body></html>"
+    assert "umami" not in web.connect(page, 1, 1)
+    monkeypatch.setattr(web, "UMAMI", "0b1e0000-1111-2222-3333-444455556666")
+    assert 'data-website-id="0b1e0000-1111-2222-3333-444455556666"></script>\n</head>' in web.connect(page, 1, 1)
+    monkeypatch.setattr(web, "UMAMI", '"><script>')
+    assert "<script" not in web.connect(page, 1, 1)
+
+
+@pytest.mark.skipif(not web.PAGE.exists(), reason="the page is not in git")
+@pytest.mark.parametrize(
+    "needed",
+    [
+        "stage", "view", "edge", "pen", "ask", "story", "mic", "tongue", "count", "hint", "say",
+        "book", "more", "none", "share", "card", "mine", "line", "send", "keep", "post", "said",
+        "friends", "meet", "cast", "rate", "bar", "play", "time", "ending", "speed", "hide", "show",
+        "private", "unsaved", "help", "example",
+    ],
+)
+def test_page_has_every_element_the_scripts_use(needed):
+    assert f'id="{needed}"' in web.PAGE.read_text(encoding="utf-8")
+
+
+@pytest.mark.skipif(not web.PAGE.exists(), reason="the page is not in git")
+def test_page_and_its_files_are_served(client, monkeypatch):
+    monkeypatch.setattr(web, "library", lambda: (23516, 100))
+    assert 'data-live="true"' in client.get("/").text
+    for path in ["/js/main.js", "/css/base.css", "/css/extras.css", "/data/examples.json", "/assets/characters/mori.webp"]:
+        reply = client.get(path)
+        assert reply.status_code == 200, path
+        assert reply.headers["cache-control"] == "no-cache", path
+    assert client.get("/js/%2e%2e/%2e%2e/pyproject.toml").status_code == 404
+
+
+@pytest.mark.parametrize("position, before, after", [(1, False, True), (2, True, True), (3, True, False)])
+def test_a_scene_says_if_the_chapter_goes_on(monkeypatch, tmp_path, position, before, after):
+    monkeypatch.setattr(web, "DB_PATH", tmp_path / "books.db")
+    with sqlite3.connect(web.DB_PATH) as db:
+        db.execute("CREATE TABLE passages (book_id, chapter, position)")
+        db.executemany("INSERT INTO passages VALUES (1, 1, ?)", [(1,), (2,), (3,)])
+    scene = web.show(SCENE | {"position": position, "grade": 3, "reason": "r"})
+    assert (scene["before"], scene["after"]) == (before, after)
+    assert scene["place"] == "CHAPTER I" and not {"id", "score"} & set(scene)

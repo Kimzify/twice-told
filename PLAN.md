@@ -101,9 +101,13 @@ A **story card** says in plain English what each important person in a scene goe
 
 ### Stage 7: website
 - **Work:** the API, a page to write the story, and a results page, in more than one language.
-- **Ideas:** API design, right-to-left and i18n, latency, privacy (the story is not stored or logged).
+- **Ideas:** API design, right-to-left and i18n, latency, privacy (a story is never logged, and only saved when the person allows it).
 - **Note:** the user's story is sent to the Gemini API for its vector and for reranking, and the website must say so.
 - **Result:** the website on your own Mac
+- **Status:** since 19 December 2026 the library page is connected to the real search (`python -m twice_told.web`, with FastAPI).
+- **How it is connected:** the server sends one line for each real step (`found`, `done` or `failed`), and `js/ui/live-search.js` tells the animation when the answer arrives. The page is made of small modules: drawing, movement and user interface are separate.
+- **Feedback and accuracy:** every search is saved with the shown scenes and the grades of all twenty, unless the person says no. Thumbs are added to it. `python -m twice_told.review` shows them all, to mark what was right. The stories are personal, so they are never in git, and are deleted after 6 months.
+- **Online:** Google Cloud Run with an invite link and a daily limit, see [deploy/DEPLOY.md](deploy/DEPLOY.md).
 
 ### Stage 8: optional
 - Add a book in another language (the biggest test of the multilingual design)

@@ -7,9 +7,13 @@ __pycache__/
 data/
 .qdrant/
 
+# Made by twice_told.pack: what goes to Google Cloud
+.deploy/
+
 # Private: keys, the Google Cloud project, personal stories and working notes
 .env
 cloud.env
+site.env
 eval/human_labels.json
 HANDOFF.md
 NEXT_STEPS.md

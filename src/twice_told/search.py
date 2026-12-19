@@ -46,13 +46,20 @@ def find(vector: np.ndarray, limit: int = CANDIDATES, cards: bool = True) -> lis
     return [p.payload | details[p.id] | {"score": p.score} for p in points]
 
 
-def source(scene: dict) -> str:
-    """Where a scene comes from. Some books are collections, so the story's own name comes first."""
-    title = scene["title"]
+def name(scene: dict) -> tuple[str, str, str]:
+    """Title, the collection it is in, and the place in the book. The last two can be empty."""
+    title, collection = scene["title"], ""
     if scene["story"] and scene["story"].casefold() != title.casefold():
-        title = f"{string.capwords(scene['story'])} (in {title})"
+        title, collection = string.capwords(scene["story"]), title
     places = [p for p in (scene["part"], scene["heading"]) if p and p != scene["story"]]
-    return ", ".join([title, scene["author"], *places])
+    return title, collection, ", ".join(places)
+
+
+def source(scene: dict) -> str:
+    """Where a scene comes from, in one line."""
+    title, collection, place = name(scene)
+    title += f" (in {collection})" if collection else ""
+    return ", ".join(p for p in (title, scene["author"], place) if p)
 
 
 def main() -> None:

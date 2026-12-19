@@ -5,6 +5,7 @@ Qdrant holds the vectors and a few facts about each scene. The text stays in SQL
 only one copy of it. The scene's id is the same in both.
 """
 
+import os
 import sqlite3
 import time
 from functools import cache
@@ -17,7 +18,7 @@ from twice_told.clean import DB_PATH
 from twice_told.embed import load_vectors
 from twice_told.evaluate import shorten
 
-URL = "http://127.0.0.1:6333"
+URL = os.environ.get("QDRANT_URL", "http://127.0.0.1:6333")
 DIMENSIONS = 1536
 # Vectors of different models, instructions or lengths can't be compared, so all are in the name.
 COLLECTION = f"{vectors_path().stem}-{DIMENSIONS}"
