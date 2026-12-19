@@ -1,0 +1,20 @@
+# Python
+.venv/
+__pycache__/
+.pytest_cache/
+
+# Books, scenes, saved answers and vectors: large, and made by our own commands
+data/
+.qdrant/
+
+# Private: keys, the Google Cloud project, personal stories and working notes
+.env
+cloud.env
+eval/human_labels.json
+HANDOFF.md
+NEXT_STEPS.md
+
+# Website designs that are not ready to show
+design/
+
+.DS_Store

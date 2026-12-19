@@ -1,0 +1,62 @@
+# What Twice Told costs
+
+Made by `python -m twice_told.costs` on 19 December 2026. Run it again after new work, instead of editing this file.
+
+**So far: about $28.** $19.69 built the library of 40 books (10,116 scenes) and $8.31 went to tests and comparisons.
+
+## 1. Building the library (paid once)
+
+| Part | Model | Requests | Cost |
+|---|---|---|---|
+| Split chapters into scenes | 3.8 Flash | 1,796 | $7.12 |
+| Write the story cards | 3.8 Flash | 10,116 | $10.78 |
+| Vectors of the scenes* | Embedding 2 | 10,116 | $1.49 |
+| Vectors of the cards* | Embedding 2 | 15,822 | $0.29 |
+| **Together** | | | **$19.69** |
+
+That is about $0.49 for an average book. After 31 December 2026 a new book will cost about $0.94.
+
+## 2. Tests and comparisons (paid once)
+
+| Part | Model | Requests | Cost |
+|---|---|---|---|
+| Compare models for splitting (*The Great Gatsby*) | 3.1 Pro, 3.5 Flash-Lite | 18 | $0.24 |
+| Write the first test stories | 3.8 Flash | 80 | $0.33 |
+| Compare embedding models on all scenes* | Embedding 2, Embedding 001 | 11,738 | $1.48 |
+| Compare embedding instructions, and try cards* | Embedding 2 | about 11,000 | $1.40 |
+| Test the reranker | 3.8 Flash | 267 | $4.32 |
+| Test the cheaper reranker | 3.5 Flash-Lite | 63 | $0.54 |
+| **Together** | | | **$8.31** |
+
+## 3. Every search on the website
+
+Almost all of it is the reranker, which reads 20 scenes. The vector of the story costs less than a hundredth of a cent, and Qdrant is free because it runs on our own computer.
+
+| Searches | Until 31 December 2026 | After that |
+|---|---|---|
+| 1 | 1.3 cents | 2.6 cents |
+| 100 | $1.31 | $2.62 |
+| 1,000 | $13.10 | $26.20 |
+| 10,000 | $131.00 | $262.00 |
+
+## Prices
+
+Dollars per 1 million tokens. 3.8 Flash will cost twice as much after 31 December 2026.
+
+| Model | In | Out |
+|---|---|---|
+| gemini-3.8-flash | $0.75 | $3.75 |
+| gemini-3.5-flash-lite | $0.30 | $2.50 |
+| gemini-3.1-pro-preview | $2.00 | $12.00 |
+| gemini-embedding-2 | $0.20 | – |
+| gemini-embedding-001 | $0.15 | – |
+
+## What these numbers leave out
+
+- Rows with * are estimates from the length of the texts. The others use the tokens that Google counted.
+- Searches tried by hand are not saved, so they are missing. They cost about 1.3 cents each.
+- A request that failed and was asked again may have been billed twice.
+- Claude, which wrote the code, is not included.
+- Hosting the website is not included, because it isn't online yet.
+
+**The real bill** is in the Google Cloud console under Billing → Reports. It also shows whether credits or the card paid.

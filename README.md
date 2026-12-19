@@ -1,0 +1,121 @@
+# Twice Told
+
+Tell a short true story from your life, in any language you like, and get the scenes from 40 classic novels where someone lives through something similar.
+
+**Status:** the search works from the command line. The website is next.
+
+## How it works
+
+```
+Once, in advance
+  40 novels -> clean text -> 10,116 scenes -> a story card for each scene -> vectors -> Qdrant
+
+For every story
+  story -> vector -> search by scene text and by story card -> 20 candidates -> rerank -> up to 3 scenes
+```
+
+1. **Scenes.** Gemini says where each scene starts, and our own code does the cutting.
+2. **Story cards.** For each scene, Gemini writes what each important person goes through, without names or places.
+3. **Search.** The story is compared with scene texts and cards, and Qdrant merges the two lists. The story can be in another language than the novels: both are compared by meaning, without translation.
+4. **Rerank.** Gemini reads the best 20 scenes, grades each one and gives a reason. If no scene is good enough, nothing is shown.
+
+The model only returns scene numbers, grades and reasons. The novel's text always comes from the database, so the model can't invent a quotation.
+
+## Results
+
+Thirty very short test stories, about 20 words each. "Found" means that the exact scene behind the story is among the up to 3 scenes shown.
+
+| | Found |
+|---|---|
+| Search only | 58% |
+| + reranking | 80% |
+| **+ story cards** | **87%** |
+
+These numbers are from the first 20 novels. The whole path has not been measured on all 40 yet. Thirty stories is a small test, and AI models wrote them, so real stories are probably harder.
+
+[COMPARISONS.md](COMPARISONS.md) has every choice that was tested: models, instructions, vector sizes, exact search against an index, and what didn't work.
+
+## Languages
+
+Nothing in the program is made for one language. The reason for a match is written in the language of the story, and the scene is shown in the language of the book (all 40 are in English for now).
+
+The results above are the average of the same stories in English and Persian. In a smaller check, 8 of them were also searched in Dutch, Spanish, Turkish, Arabic and Chinese. In each of the seven languages, the right scene was among the 20 candidates for 7 of the 8. Other languages should work too, but have not been tested.
+
+## Cost
+
+One search costs about 1.3 cents and takes about 8 seconds. Building the library of 40 novels cost about $20. The price of Gemini 3.8 Flash doubles after 31 December 2026, and these costs almost double with it. Details are in [COSTS.md](COSTS.md).
+
+## Run it yourself
+
+The books, scenes, cards and vectors are not in this repository, so you have to build them first. **Building costs real money** (see above).
+
+You need [uv](https://docs.astral.sh/uv/), the [Qdrant](https://github.com/qdrant/qdrant/releases) program (made with 1.20.4) saved as `.qdrant/bin/qdrant`, and a Google Cloud project with billing turned on and access to the Gemini models.
+
+Sign in to Google Cloud, then copy the settings file and write your project id in it:
+
+```bash
+gcloud auth application-default login
+```
+
+```bash
+cp cloud.env.example cloud.env
+```
+
+Start Qdrant and leave it running:
+
+```bash
+./start_qdrant.sh
+```
+
+In another terminal, build the library. Finished answers are saved, so a step that stops can be run again without paying twice for them. The scenes and cards steps each stop by themselves after about $7, as a safety limit. Run them again until they are complete:
+
+```bash
+uv run python -m twice_told.download
+```
+
+```bash
+uv run python -m twice_told.clean
+```
+
+```bash
+uv run --env-file cloud.env python -m twice_told.scenes
+```
+
+```bash
+uv run --env-file cloud.env python -m twice_told.embed
+```
+
+```bash
+uv run --env-file cloud.env python -m twice_told.cards
+```
+
+```bash
+uv run python -m twice_told.store
+```
+
+Then search:
+
+```bash
+uv run --env-file cloud.env python -m twice_told.search "my story"
+```
+
+The tests are free. Those that need the books are skipped when the books are not there:
+
+```bash
+uv run python -m pytest
+```
+
+## Privacy
+
+Your story is sent to Google's Gemini API, to make its vector and to compare it with the scenes. The program itself does not save it.
+
+## More to read
+
+| | |
+|---|---|
+| [PLAN.md](PLAN.md) | The stages of the project, and the list of novels |
+| [trial/embedding-instructions.md](trial/embedding-instructions.md) | How one sentence of instruction improved the search |
+
+## License
+
+The code is under the [MIT License](LICENSE). The novels come from [Project Gutenberg](https://www.gutenberg.org) and are in the public domain in the United States. If you live somewhere else, check the rules of your country.
