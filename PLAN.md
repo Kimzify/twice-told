@@ -66,6 +66,8 @@ A **story card** says in plain English what each important person in a scene goe
 - **Ideas:** tokens, context window, overlap, the balance between small and large pieces.
 - **Result:** 5,869 scenes in the `passages` table ✓ (cost: $4.14)
 - **40 books:** on 19 December 2026 another 20 books were added (`"batch": 2` in `books.json`), so there are 10,116 scenes. The numbers of the older scenes did not change.
+- **60 books:** later that day 20 more were added (`"batch": 3`), so there are 14,062 scenes.
+- **100 books:** the same day 40 more were added (`"batch": 4`), so there are 23,516 scenes. Google's safety filter refused one chapter of *Notre-Dame de Paris*, so that chapter was cut without a model. It has 738 words and stayed one scene.
 - **Left for stage 4:** a simple version cut by paragraphs, to measure whether cutting by scene is really better
 - **Last question:** why not a whole chapter, and why not one sentence?
 
@@ -160,7 +162,79 @@ A **story card** says in plain English what each important person in a scene goe
 | 4217 | A Portrait of the Artist as a Young Man | losing faith, leaving home, finding yourself |
 | 54700 | Oblomov | having no drive, putting life off |
 
-**Limit:** these are Western classics. For experiences such as migration today or a modern workplace, results will be weaker.
+### The third 20
+
+| Id | Book | Experiences it covers |
+|---|---|---|
+| 46 | A Christmas Carol | regret, changing late in life |
+| 174 | The Picture of Dorian Gray | fear of ageing, a bad influence |
+| 1184 | The Count of Monte Cristo | a false accusation, a friend's betrayal, revenge |
+| 43 | The Strange Case of Dr. Jekyll and Mr. Hyde | a double life, losing control |
+| 158 | Emma | meddling, seeing your own mistake |
+| 25344 | The Scarlet Letter | public shame, losing an office job |
+| 730 | Oliver Twist | a child without protection, abuse |
+| 271 | Black Beauty | the suffering of animals, kindness and cruelty |
+| 1952 | The Yellow Wallpaper | illness after a birth, not being believed |
+| 600 | Notes from the Underground | humiliation, overthinking |
+| 289 | The Wind in the Willows | friendship, home, a reckless friend |
+| 4276 | North and South | moving, conflict at work, losing parents |
+| 4517 | Ethan Frome | a sick spouse, love that can't be followed |
+| 9182 | Villette | living abroad alone, depression |
+| 73 | The Red Badge of Courage | fear and shame in war |
+| 284 | The House of Mirth | debt, a ruined reputation |
+| 1156 | Babbitt | success that feels empty, midlife |
+| 233 | Sister Carrie | alone in a big city, rising while a partner falls |
+| 2197 | The Gambler | gambling |
+| 11012 | The Autobiography of an Ex-Colored Man | racism, hiding who you are |
+
+### The next 40
+
+Chosen to be as popular as possible, and varied: authors from more countries, and some short stories and adventures.
+
+| Id | Book | Experiences it covers |
+|---|---|---|
+| 11 | Alice's Adventures in Wonderland | feeling lost in a world whose rules make no sense |
+| 2701 | Moby Dick | obsession, revenge, following a dangerous leader |
+| 1661 | The Adventures of Sherlock Holmes | being deceived, secrets in a family, asking for help |
+| 345 | Dracula | fear, a friend's illness and death, facing danger together |
+| 98 | A Tale of Two Cities | sacrifice, a long imprisonment, coming back to life |
+| 2600 | War and Peace | war, marriage, searching for a meaning |
+| 135 | Les Misérables | a second chance, poverty, being hunted by your past |
+| 74 | The Adventures of Tom Sawyer | childhood mischief, first love, being a secret witness |
+| 67979 | The Blue Castle | a controlling family, starting to live for yourself |
+| 35 | The Time Machine | being stranded, not being believed |
+| 120 | Treasure Island | growing up fast, a charming person you can't trust |
+| 394 | Cranford | small-town friendship, growing old, losing your savings |
+| 55 | The Wonderful Wizard of Oz | wanting to go home, friends who think they lack something |
+| 36 | The War of the Worlds | losing everything in a disaster, fleeing, survival |
+| 16 | Peter Pan | not wanting to grow up, missing a mother |
+| 19942 | Candide | one misfortune after another, losing your optimism |
+| 996 | Don Quixote | living in a dream, being laughed at, a loyal friend |
+| 7256 | The Gift of the Magi | being poor and in love, a present that costs too much |
+| 1023 | Bleak House | an endless court case, a secret about your birth |
+| 219 | Heart of Darkness | seeing cruelty at work, what power does to a person |
+| 36034 | White Nights, and Other Stories | loneliness, a short love that isn't returned |
+| 2814 | Dubliners | missed chances, wanting to leave and staying |
+| 215 | The Call of the Wild | being torn from home, becoming hard to survive |
+| 2638 | The Idiot | kindness taken for stupidity, jealousy, illness |
+| 11620 | My Brilliant Career | ambition in a poor family, refusing a marriage |
+| 7166 | The Home and the World | a marriage in trouble, being drawn to someone else, politics |
+| 6737 | The Social Cancer | injustice under colonial rule, coming back home |
+| 1441 | The Story of an African Farm | losing faith, growing up isolated, a woman's independence |
+| 11231 | Bartleby, the Scrivener | refusing to go on, an employee nobody can help |
+| 767 | Agnes Grey | a bad first job, being looked down on at work |
+| 1257 | The Three Musketeers | friendship, loyalty, proving yourself when you are new |
+| 1026 | The Diary of a Nobody | small embarrassments, worrying about a grown-up son |
+| 146 | A Little Princess | sudden poverty after a parent's death, keeping your dignity |
+| 2527 | The Sorrows of Young Werther | loving someone who is taken, despair and suicide |
+| 175 | The Phantom of the Opera | obsessive love, being feared for your looks |
+| 2610 | Notre-Dame de Paris | being an outcast, obsession, jealousy |
+| 203 | Uncle Tom's Cabin | slavery, families torn apart, escape |
+| 5658 | Lord Jim | shame after one cowardly act, trying to make up for it |
+| 209 | The Turn of the Screw | fear nobody else shares, doubting what you saw |
+| 24 | O Pioneers! | running a farm alone, immigrants, grief for a brother |
+
+**Limit:** almost all of these are Western classics. For experiences such as migration today or a modern workplace, results will be weaker.
 
 ## Cost
 

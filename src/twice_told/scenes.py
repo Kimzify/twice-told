@@ -189,6 +189,12 @@ def with_retries[T](ask: Callable[[], T]) -> T:
             time.sleep(wait)
 
 
+def blocked(e: BaseException) -> bool:
+    """True if the filter of the model's maker refuses to read the text."""
+    codes = ("'code': 'safety'", "'code': 'prohibited_content'")
+    return getattr(e, "status_code", None) == 400 and any(code in str(e) for code in codes)
+
+
 def cut(paragraphs: list[str], starts: set[int]) -> list[list[str]]:
     """Cut at the given paragraphs and at the author's own breaks, then even out the sizes."""
     scenes: list[list[str]] = [[]]
@@ -246,7 +252,12 @@ def find_all(
         }
         for job in as_completed(jobs):
             key = jobs[job]
-            if e := job.exception():
+            e = job.exception()
+            if e and blocked(e):
+                # Cut this chapter only at the author's own breaks and by length.
+                print(f"chapter {key} is blocked by the safety filter, so no model cut it", flush=True)
+                answers[key] = Answer({1: "start of the chapter"}, 0, 0)
+            elif e:
                 failures[key] = f"{type(e).__name__}: {str(e)[:200]}"
             else:
                 answers[key] = job.result()

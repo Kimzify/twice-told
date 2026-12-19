@@ -124,6 +124,18 @@ def test_refusal_is_not_asked_again_and_is_reported():
     assert len(calls) == 1 and not answers and "Refused" in failures[1, 1]
 
 
+class Blocked(Exception):
+    status_code = 400
+
+
+@pytest.mark.parametrize("code", ["safety", "prohibited_content"])
+def test_a_blocked_chapter_is_one_scene_and_not_a_failure(code):
+    ask, calls = failing([Blocked(f"{{'error': {{'code': '{code}'}}}}")])
+    answers, failures, dollars = find_all({(1, 1): ["A.", "B."]}, ask)
+    assert len(calls) == 1 and not failures and dollars == 0
+    assert list(answers[1, 1].starts) == [1]
+
+
 def many(n: int) -> dict:
     return {(1, i): [f"Chapter {i}."] for i in range(n)}
 

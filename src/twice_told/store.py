@@ -117,8 +117,8 @@ def nearest(
 ) -> list[models.ScoredPoint]:
     """The scenes closest to a story, by text and by card together. `cards=False`: text only.
 
-    `exact` compares the story with every scene. With 5,869 scenes that is as fast as the HNSW
-    index, which missed some right scenes. With far more scenes, turn it off and measure again;
+    `exact` compares the story with every scene. With 23,516 scenes that takes about 10 ms, and
+    the HNSW index missed some right scenes. With far more scenes, turn it off and measure again;
     a higher `ef` finds more and takes longer.
     """
     query = vector.tolist()

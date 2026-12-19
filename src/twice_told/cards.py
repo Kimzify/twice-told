@@ -16,7 +16,7 @@ import numpy as np
 from twice_told.clean import DB_PATH
 from twice_told.download import ROOT
 from twice_told.embed import VECTORS, embed_saved, version
-from twice_told.scenes import gemini, with_retries
+from twice_told.scenes import blocked, gemini, with_retries
 
 ANSWERS = ROOT / "data" / "card_answers"  # every card is kept, so we never pay twice
 MODEL = "gemini-3.8-flash"
@@ -88,10 +88,6 @@ def make_card(
 
 def dollars(card: dict) -> float:
     return (card["tokens_in"] * DOLLARS_IN + card["tokens_out"] * DOLLARS_OUT) / 1e6
-
-
-def blocked(e: BaseException) -> bool:
-    return getattr(e, "status_code", None) == 400 and "'code': 'safety'" in str(e)
 
 
 def make_all(

@@ -1,6 +1,6 @@
 # Twice Told
 
-Tell a short true story from your life, in any language you like, and get the scenes from 40 classic novels where someone lives through something similar.
+Tell a short true story from your life, in any language you like, and get the scenes from 100 classic books where someone lives through something similar.
 
 **Status:** the search works from the command line. The website is next.
 
@@ -8,7 +8,7 @@ Tell a short true story from your life, in any language you like, and get the sc
 
 ```
 Once, in advance
-  40 novels -> clean text -> 10,116 scenes -> a story card for each scene -> vectors -> Qdrant
+  100 books -> clean text -> 23,516 scenes -> a story card for each scene -> vectors -> Qdrant
 
 For every story
   story -> vector -> search by scene text and by story card -> 20 candidates -> rerank -> up to 3 scenes
@@ -31,19 +31,19 @@ Thirty very short test stories, about 20 words each. "Found" means that the exac
 | + reranking | 80% |
 | **+ story cards** | **87%** |
 
-These numbers are from the first 20 novels. The whole path has not been measured on all 40 yet. Thirty stories is a small test, and AI models wrote them, so real stories are probably harder.
+These numbers are from the first 20 novels. With 40 novels the whole path still finds 87%. With 100 books the whole path has not been measured, but the search alone still has the right scene among its 20 candidates almost as often (169 of 180, against 171 with 40). Thirty stories is a small test, and AI models wrote them, so real stories are probably harder.
 
 [COMPARISONS.md](COMPARISONS.md) has every choice that was tested: models, instructions, vector sizes, exact search against an index, and what didn't work.
 
 ## Languages
 
-Nothing in the program is made for one language. The reason for a match is written in the language of the story, and the scene is shown in the language of the book (all 40 are in English for now).
+Nothing in the program is made for one language. The reason for a match is written in the language of the story, and the scene is shown in the language of the book (all 100 are in English for now).
 
 The results above are the average of the same stories in English and Persian. In a smaller check, 8 of them were also searched in Dutch, Spanish, Turkish, Arabic and Chinese. In each of the seven languages, the right scene was among the 20 candidates for 7 of the 8. Other languages should work too, but have not been tested.
 
 ## Cost
 
-One search costs about 1.3 cents and takes about 8 seconds. Building the library of 40 novels cost about $20. The price of Gemini 3.8 Flash doubles after 31 December 2026, and these costs almost double with it. Details are in [COSTS.md](COSTS.md).
+One search costs about 1.3 cents and takes about 8 seconds. Building the library of 100 books cost about $45. The price of Gemini 3.8 Flash doubles after 31 December 2026, and these costs almost double with it. Details are in [COSTS.md](COSTS.md).
 
 ## Run it yourself
 

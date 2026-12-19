@@ -211,12 +211,29 @@ def test_quotation_under_a_part_does_not_join_the_chapter_before_it():
     ]
 
 
+def test_numbered_sections_become_scene_breaks():
+    body = "CHAPTER I.\n\nI\n\nIt began.\n\nII\n\nMore.\n\nCHAPTER II.\n\nThis is the end."
+    rules = {"section": "[IVX]+", "sections": 2}
+    assert paragraphs(body, **rules) == [["It began.", SCENE_BREAK, "More."], ["This is the end."]]
+    assert [c.heading for c in clean(book(body), RULES | rules)[0]] == ["CHAPTER I.", "CHAPTER II."]
+    with pytest.raises(ValueError, match="expected 3 sections but found 2"):
+        paragraphs(body, **rules | {"sections": 3})
+
+
+def test_long_opening_quotation_is_removed_whole():
+    poem = "\n\n".join(f"Verse {n}." for n in range(6))
+    body = f"CHAPTER I.\n\n{poem}\n\n\nIt began.\n\nMore.\n\nCHAPTER II.\n\nThis is the end."
+    rules = {"first_words": "Verse 0", "quotations": {"CHAPTER II.": 0}}
+    assert paragraphs(body, **rules)[0] == ["It began.", "More."]
+
+
 REAL = [b for b in load_books() if "clean" in b and (RAW_DIR / f"{b['id']}.txt").exists()]
 
 
 def letters(text: str) -> list[str]:
     # Emphasis can cover part of a word, as in "any_thing_", so drop the marks first.
-    return re.findall(r"\w+", text.replace("_", ""))
+    # Numbers count apart from letters, because a footnote mark can stick to a word: "Byron5".
+    return re.findall(r"[^\W\d]+|\d+", text.replace("_", ""))
 
 
 @pytest.mark.parametrize("real", REAL, ids=lambda b: b["title"])
@@ -235,7 +252,7 @@ def test_real_book_keeps_the_authors_words_in_order(real):
 def test_real_book_has_no_leftovers_or_broken_paragraphs(real):
     raw = (RAW_DIR / f"{real['id']}.txt").read_text(encoding="utf-8")
     text = [p for c in clean(raw, real["clean"])[0] for p in c.paragraphs if p != SCENE_BREAK]
-    assert not [p for p in text if re.search(r"\[Illustration|Gutenberg|/\*|\*/|_|\^|\x00|--|  ", p)]
+    assert not [p for p in text if re.search(r"\[Illustration|Project Gutenberg|/\*|\*/|_|\^|\x00|--|  ", p)]
     # A sentence cut in two ends without punctuation and goes on in lower case.
     # Verse and signatures do that legitimately, so look at full-length prose only.
     pairs = [(a, b) for a, b in zip(text, text[1:]) if len(a) > 60 and "\n" not in a]

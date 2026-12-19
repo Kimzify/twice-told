@@ -2,19 +2,19 @@
 
 Made by `python -m twice_told.costs` on 19 December 2026. Run it again after new work, instead of editing this file.
 
-**So far: about $28.** $19.69 built the library of 40 books (10,116 scenes) and $8.31 went to tests and comparisons.
+**So far: about $55.** $45.45 built the library of 100 books (23,516 scenes) and $9.09 went to tests and comparisons.
 
 ## 1. Building the library (paid once)
 
 | Part | Model | Requests | Cost |
 |---|---|---|---|
-| Split chapters into scenes | 3.8 Flash | 1,796 | $7.12 |
-| Write the story cards | 3.8 Flash | 10,116 | $10.78 |
-| Vectors of the scenes* | Embedding 2 | 10,116 | $1.49 |
-| Vectors of the cards* | Embedding 2 | 15,822 | $0.29 |
-| **Together** | | | **$19.69** |
+| Split chapters into scenes | 3.8 Flash | 4,445 | $16.56 |
+| Write the story cards | 3.8 Flash | 23,516 | $24.77 |
+| Vectors of the scenes* | Embedding 2 | 23,516 | $3.46 |
+| Vectors of the cards* | Embedding 2 | 35,719 | $0.66 |
+| **Together** | | | **$45.45** |
 
-That is about $0.49 for an average book. After 31 December 2026 a new book will cost about $0.94.
+That is about $0.45 for an average book. After 31 December 2026 a new book will cost about $0.87.
 
 ## 2. Tests and comparisons (paid once)
 
@@ -24,9 +24,9 @@ That is about $0.49 for an average book. After 31 December 2026 a new book will 
 | Write the first test stories | 3.8 Flash | 80 | $0.33 |
 | Compare embedding models on all scenes* | Embedding 2, Embedding 001 | 11,738 | $1.48 |
 | Compare embedding instructions, and try cards* | Embedding 2 | about 11,000 | $1.40 |
-| Test the reranker | 3.8 Flash | 267 | $4.32 |
+| Test the reranker | 3.8 Flash | 327 | $5.10 |
 | Test the cheaper reranker | 3.5 Flash-Lite | 63 | $0.54 |
-| **Together** | | | **$8.31** |
+| **Together** | | | **$9.09** |
 
 ## 3. Every search on the website
 

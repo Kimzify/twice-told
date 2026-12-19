@@ -1,6 +1,6 @@
 # What we compared, and why we chose what we chose
 
-**Twice Told** takes a personal story in any language and finds the most similar scenes in 40 classic novels (10,116 scenes). Comparisons 1 to 9 were made with the first 20 novels (5,869 scenes, 3.1 million words); number 10 shows what the next 20 changed. This page lists every place where we tried more than one option.
+**Twice Told** takes a personal story in any language and finds the most similar scenes in 100 classic books (23,516 scenes). Comparisons 1 to 9 were made with the first 20 novels (5,869 scenes, 3.1 million words); numbers 10 to 12 show what the next 80 changed. This page lists every place where we tried more than one option.
 
 Last updated: 19 December 2026.
 
@@ -270,8 +270,63 @@ All comparisons above used 20 books (5,869 scenes). Now there are 40 (10,116 sce
 - **The reranker still gets almost all the right scenes:** 171 of 180 are in the first 20, against 173 before.
 - **They come a little lower in the list,** because there are more similar scenes. Part of this may not be a real loss: the test accepts one scene only, and a new book may hold one that fits as well.
 - **Cards matter more now.** By text alone, 164 of 180 are in the first 20.
-- **Not measured yet:** the whole path with the reranker on 40 books, and test stories written from the new books. Six stories made up for themes of the new books each got the intended novel first, but those were written with the novels in mind.
+- **Not measured yet:** test stories written from the new books. Six stories made up for themes of the new books each got the intended novel first, but those were written with the novels in mind.
 - **Cost of the 20 new books:** $2.98 for scenes, $4.51 for cards and about $0.70 for vectors.
+
+### The whole path on 40 books
+
+The 30 short stories by Claude, English / Persian, searched by text and cards. 3.8 Flash reads 20 scenes:
+
+| Books | Right scene first | In the first 3 | MRR | Among the 3 shown | Cost per search |
+|---|---|---|---|---|---|
+| 20 | 87% / 87% | 93% / 90% | 0.90 / 0.88 | 87% / 87% | 1.3 cents |
+| 40 | 90% / 83% | 93% / 87% | 0.92 / 0.85 | 90% / 83% | 1.3 cents |
+
+- **Twice as many books did not make the results worse.** Each change is one story out of 30, which is too small to mean anything.
+- **The reranker repairs the lower places of the search:** the search alone put the right scene first in 67% / 43% of cases.
+- **The limit is still the search.** In 6 of 60 cases the right scene was not among the 20. When it was, the reranker put it first in 52 of 54.
+- **The new books are used:** 23 of 60 searches showed at least one scene from them, although every right scene is in the first 20 books.
+- Half of the answers took 8 seconds or less, the slowest 27.
+
+## 11. From 40 to 60 books
+
+On 19 December 2026 another 20 novels were added, so there are 14,062 scenes. The same test stories, searched by text and cards together, before reranking, English / Persian:
+
+| | Books | Right scene first | In the first 20 | MRR |
+|---|---|---|---|---|
+| Stories by Gemini | 40 | 70% / 63% | 93% / 97% | 0.78 / 0.74 |
+| | 60 | 63% / 63% | 90% / 97% | 0.73 / 0.72 |
+| Long stories by Claude | 40 | 97% / 90% | 100% / 100% | 0.97 / 0.94 |
+| | 60 | 97% / 90% | 100% / 100% | 0.97 / 0.94 |
+| Short stories by Claude | 40 | 67% / 43% | 93% / 87% | 0.76 / 0.57 |
+| | 60 | 63% / 43% | 93% / 87% | 0.74 / 0.57 |
+
+- **The reranker still gets almost all the right scenes:** 170 of 180 are in the first 20 (171 with 40 books, 173 with 20). By text alone it is 162.
+- **Exact search is still fast enough:** about 9 milliseconds for a search by text and cards, so we still don't need an index.
+- **The new books are found for their themes.** For seven made-up stories, a new book was first in six: gambling, ageing, illness after a birth, matchmaking, being alone abroad, and racism. A false accusation found *Crime and Punishment* and *Silas Marner* first. These stories were written with the novels in mind, so this only shows that the books can be found.
+- **Not measured yet:** the whole path with the reranker on 60 books.
+- **Cost of the 20 new books:** $2.79 for scenes, $4.18 for cards and about $0.70 for vectors.
+
+## 12. From 60 to 100 books
+
+Later on 19 December 2026 another 40 books were added, so there are 23,516 scenes. The same measurement as in number 11, English / Persian:
+
+| | Books | Right scene first | In the first 20 | MRR |
+|---|---|---|---|---|
+| Stories by Gemini | 60 | 63% / 63% | 90% / 97% | 0.73 / 0.72 |
+| | 100 | 63% / 63% | 90% / 93% | 0.72 / 0.71 |
+| Long stories by Claude | 60 | 97% / 90% | 100% / 100% | 0.97 / 0.94 |
+| | 100 | 93% / 90% | 100% / 100% | 0.95 / 0.92 |
+| Short stories by Claude | 60 | 63% / 43% | 93% / 87% | 0.74 / 0.57 |
+| | 100 | 53% / 43% | 93% / 87% | 0.66 / 0.56 |
+
+- **The reranker still gets almost all the right scenes:** 169 of 180 are in the first 20 (170 with 60 books). By text alone it is 158 (162 with 60).
+- **The right scene is first a little less often,** mostly for the short English stories (63% to 53%, which is 3 of 30 stories). With more books there are more scenes that really are similar, and the test counts only one of them as right.
+- **Exact search takes about 10 milliseconds,** so we still don't need an index.
+- **The new books are found for their themes.** For eight made-up stories, a new book was first in seven: a controlling family, refusing to work, a present bought with no money, one-sided love, sudden poverty, a bad first job, and a forgiven theft. For shame after one act, *Sister Carrie* was first and *Lord Jim* third. These stories were written with the books in mind, so this only shows that the books can be found.
+- **Whole path:** only three stories were tried with the reranker, and all three got fitting scenes. The real test with 30 stories in two languages has not been run on 60 or 100 books.
+- **Safety filter:** Google refused to split one chapter of *Notre-Dame de Paris*. It did write a card for it, and the reranker read it without a problem.
+- **Cost of the 40 new books:** $6.65 for scenes, $9.78 for cards and about $1.66 for vectors, so about $18.
 
 ## A small check: other languages
 

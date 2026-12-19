@@ -18,3 +18,6 @@ NEXT_STEPS.md
 design/
 
 .DS_Store
+
+# Settings of the tools on this computer
+.claude/

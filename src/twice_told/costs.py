@@ -68,7 +68,8 @@ def table(rows: list[tuple[str, str, int | str, float]]) -> str:
 
 def main() -> None:
     db = sqlite3.connect(DB_PATH)
-    books = db.execute("SELECT count(*) FROM books").fetchone()[0]
+    # Books that are cleaned but have no scenes yet have cost nothing.
+    books = db.execute("SELECT count(DISTINCT book_id) FROM passages").fetchone()[0]
     lengths = dict(db.execute("SELECT id, length(text) FROM passages"))
     db.close()
     first = [n for i, n in lengths.items() if i <= FIRST_BOOKS]

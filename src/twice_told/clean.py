@@ -73,7 +73,7 @@ def remove_pictures(text: str, chapter: str) -> str:
 
 def remove_footnotes(text: str, expected: int) -> str:
     """Drop notes such as "[3] A devotion said at noon." and the [3] that points to them."""
-    note = r"\n[ \t]*\n[ \t]*\[(?:\d+|\*)\] .*?(?=\n[ \t]*\n|\Z)"
+    note = r"\n[ \t]*\n[ \t]*\[(?:\d+|\*)\]\s.*?(?=\n[ \t]*\n|\Z)"
     text, notes = re.subn(note, f"\n\n{GAP}", text, flags=re.DOTALL)
     text, marks = re.subn(r"\[(?:\d+|\*)\]", "", text)
     if not notes == marks == expected:
@@ -177,7 +177,7 @@ def clean(raw: str, rules: dict) -> tuple[list[Chapter], dict[str, int]]:
     def heading_of(i: int) -> str:
         number, *title = lines_of(i)
         if len(number.split()) > 2:  # the title starts on the first line and wraps
-            return " ".join([number, *title])
+            return " ".join(" ".join([number, *title]).split())
         return f"{number.rstrip('.')}: {' '.join(title)}" if title else number
 
     def is_heading(i: int, kind: str) -> bool:
@@ -195,6 +195,8 @@ def clean(raw: str, rules: dict) -> tuple[list[Chapter], dict[str, int]]:
     first = next(i for i, p in enumerate(paragraphs) if p.startswith(rules["first_words"]))
     # What stands between a chapter heading and its text: a title or a summary.
     between = "chapter_title_follows" in rules or "summaries" in rules
+    if is_heading(first - 1, "section"):
+        first -= 1
     if is_heading(first - 1 - between, "chapter"):
         first -= 1 + between
     if rules.get("part_quotations"):
@@ -220,7 +222,7 @@ def clean(raw: str, rules: dict) -> tuple[list[Chapter], dict[str, int]]:
 
     chapters: list[Chapter] = []
     chapter = story = part = None
-    headings = breaks = quoted = summaries = 0
+    headings = breaks = quoted = summaries = sections = 0
     i = first
     while i <= last:
         p = paragraphs[i]
@@ -253,7 +255,7 @@ def clean(raw: str, rules: dict) -> tuple[list[Chapter], dict[str, int]]:
                 summaries += count(paragraphs[i])
             # An opening quotation ends where the gap is wider than usual.
             for _ in range(rules["quotations"].get(number, 1) if "quotations" in rules else 0):
-                end = next((j for j in range(i + 2, min(i + 6, last + 1)) if blanks_above[j] > 1), None)
+                end = next((j for j in range(i + 2, min(i + 8, last + 1)) if blanks_above[j] > 1), None)
                 if end is None:
                     raise ValueError(f"can't see where the quotation ends in {number}")
                 quoted += sum(map(count, paragraphs[i + 1 : end]))
@@ -263,7 +265,13 @@ def clean(raw: str, rules: dict) -> tuple[list[Chapter], dict[str, int]]:
                 # Short stories have no chapters, and some open before chapter I.
                 chapter = Chapter(story, part, story or "")
                 chapters.append(chapter)
-            if re.fullmatch(r"—{5,}|\*( ?\*){2,}", p):
+            if is_heading(i, "section"):
+                # A number inside a chapter, where a new scene starts. The first has nothing above it.
+                sections += 1
+                headings += count(p)
+                if chapter.paragraphs:
+                    chapter.paragraphs.append(SCENE_BREAK)
+            elif re.fullmatch(r"—{5,}|\*( ?\*){2,}", p):
                 chapter.paragraphs.append(SCENE_BREAK)
                 breaks += count(p)
             else:
@@ -279,6 +287,8 @@ def clean(raw: str, rules: dict) -> tuple[list[Chapter], dict[str, int]]:
         raise ValueError(f"words unaccounted for: {count(raw) - kept - sum(removed.values())}")
     if len(chapters) != rules["chapters"]:
         raise ValueError(f"expected {rules['chapters']} chapters but found {len(chapters)}")
+    if sections != rules.get("sections", 0):
+        raise ValueError(f"expected {rules.get('sections', 0)} sections but found {sections}")
     for kind, found in (
         ("parts", {(c.story, c.part) for c in chapters if c.part}),
         ("stories", {c.story for c in chapters if c.story}),
