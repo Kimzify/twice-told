@@ -7,6 +7,7 @@ import pytest
 
 from twice_told import scenes
 from twice_told.clean import SCENE_BREAK
+from twice_told.prices import PRICES
 from twice_told.scenes import MAX_WORDS, cut, find_all, find_starts, load_chapters, number, save, words
 
 
@@ -21,7 +22,9 @@ def reply(*starts: int) -> dict:
 @pytest.fixture(autouse=True)
 def answers(tmp_path, monkeypatch):
     monkeypatch.setattr(scenes, "ANSWERS", tmp_path)
-    monkeypatch.setattr(scenes, "RETRY_WAITS", (0, 0))
+    monkeypatch.setattr(scenes, "FLEX_WAITS", (0, 0))
+    for made_up in ("m", "m1", "m2"):
+        monkeypatch.setitem(PRICES, made_up, (0, 0))
 
 
 def test_paragraphs_are_numbered_from_one():
@@ -80,8 +83,8 @@ def test_wrong_answer_is_an_error_and_is_not_saved():
 
 
 class Refused(Exception):
-    def __init__(self, status_code):
-        self.status_code = status_code
+    def __init__(self, status, name="status_code"):
+        setattr(self, name, status)
 
 
 def failing(errors: list):
@@ -97,8 +100,9 @@ def failing(errors: list):
     return ask, calls
 
 
-def test_busy_server_is_asked_again():
-    ask, calls = failing([Refused(429), Refused(503)])
+@pytest.mark.parametrize("name", ["status_code", "code"])  # Google's library uses both
+def test_busy_server_is_asked_again(name):
+    ask, calls = failing([Refused(429, name), Refused(503, name)])
     answers, failures, _ = find_all({(1, 1): ["A."]}, ask)
     assert len(calls) == 3 and (1, 1) in answers and not failures
 
@@ -118,19 +122,15 @@ def test_threads_starting_together_share_one_client(monkeypatch):
     assert len(made) == 1
 
 
-def test_refusal_is_not_asked_again_and_is_reported():
-    ask, calls = failing([Refused(402)])
+@pytest.mark.parametrize("name", ["status_code", "code"])
+def test_refusal_is_not_asked_again_and_is_reported(name):
+    ask, calls = failing([Refused(402, name)])
     answers, failures, _ = find_all({(1, 1): ["A."]}, ask)
     assert len(calls) == 1 and not answers and "Refused" in failures[1, 1]
 
 
-class Blocked(Exception):
-    status_code = 400
-
-
-@pytest.mark.parametrize("code", ["safety", "prohibited_content"])
-def test_a_blocked_chapter_is_one_scene_and_not_a_failure(code):
-    ask, calls = failing([Blocked(f"{{'error': {{'code': '{code}'}}}}")])
+def test_a_blocked_chapter_is_one_scene_and_not_a_failure():
+    ask, calls = failing([scenes.Blocked("refused")])
     answers, failures, dollars = find_all({(1, 1): ["A.", "B."]}, ask)
     assert len(calls) == 1 and not failures and dollars == 0
     assert list(answers[1, 1].starts) == [1]

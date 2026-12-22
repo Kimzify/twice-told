@@ -18,17 +18,24 @@ from threading import Lock
 
 from twice_told.clean import DB_PATH, SCENE_BREAK
 from twice_told.download import ROOT, in_order, load_books
+from twice_told.prices import FLEX, dollars as dollars_of
 
 ANSWERS = ROOT / "data" / "scene_answers"  # every answer is kept, so we never pay twice
 MIN_WORDS, MAX_WORDS = 150, 1000
 MAX_ASK = 16_000  # words in one question; a longer chapter is asked about in parts
 
 MODEL = "gemini-3.8-flash"  # chosen by comparing three models on The Great Gatsby
-DOLLARS_IN, DOLLARS_OUT = 0.75, 3.75  # per million tokens, until 31 December 2026
 MAX_DOLLARS = 7  # stop asking if the run costs more than this
 AT_ONCE = 24
 MAX_FAILURES = 5
 RETRY_WAITS = (5, 20, 60)  # seconds
+# Half-price requests can take 15 minutes, and are turned away when Google is busy.
+FLEX_TIMEOUT = 900
+FLEX_HEADERS = {
+    "X-Vertex-AI-LLM-Request-Type": "shared",
+    "X-Vertex-AI-LLM-Shared-Request-Type": "flex",
+}
+FLEX_WAITS = (10, 30, 120, 300, 600)
 
 SCHEMA_SQL = """
 DROP TABLE IF EXISTS passages;
@@ -76,7 +83,7 @@ class Answer:
     starts: dict[int, str]  # first paragraph of each scene -> what changed there
     tokens_in: int
     tokens_out: int
-    new: bool = False  # asked now, not read from a saved answer
+    dollars: float = 0.0  # paid now; nothing for a saved answer
 
 
 def number(paragraphs: list[str]) -> str:
@@ -103,23 +110,46 @@ def make_client():
 
 
 def ask_gemini(text: str, model: str) -> dict:
-    reply = gemini().interactions.create(
+    answer, facts = ask_flex(text, model, PROMPT, SCHEMA)
+    return {"scenes": answer["scenes"]} | facts
+
+
+class Blocked(Exception):
+    """The filter of the model's maker refused to read the text or to answer."""
+
+
+def ask_flex(text: str, model: str, prompt: str, schema: dict) -> tuple[dict, dict]:
+    """Ask for half the price, and wait longer. Gives the answer, and its tokens and price level.
+
+    This uses `generate_content`, because `interactions` ignored Flex on Google Cloud and took the
+    full price (tried on 22 December 2026).
+    """
+    from google.genai import types
+
+    reply = gemini().models.generate_content(
         model=model,
-        system_instruction=PROMPT,
-        input=text,
-        response_format={"type": "text", "mime_type": "application/json", "schema": SCHEMA},
-        generation_config={"thinking_level": "low"},
-        store=False,
-        timeout=180,
+        contents=text,
+        config=types.GenerateContentConfig(
+            system_instruction=prompt,
+            response_mime_type="application/json",
+            response_json_schema=schema,
+            thinking_config=types.ThinkingConfig(thinking_level="low"),
+            http_options=types.HttpOptions(headers=FLEX_HEADERS, timeout=FLEX_TIMEOUT * 1000),
+        ),
     )
-    if reply.status != "completed" or not reply.output_text:
-        raise ValueError(f"{model} gave no answer (status: {reply.status})")
-    usage = reply.usage
-    return {
-        "scenes": json.loads(reply.output_text)["scenes"],
-        "tokens_in": usage.total_input_tokens or 0,
+    refused = reply.prompt_feedback and reply.prompt_feedback.block_reason
+    finish = reply.candidates[0].finish_reason if reply.candidates else None
+    if refused or finish in ("SAFETY", "PROHIBITED_CONTENT"):
+        raise Blocked(f"{model} refused the text ({refused or finish})")
+    if finish != "STOP" or not reply.text:
+        raise ValueError(f"{model} gave no answer (finish: {finish})")
+    usage = reply.usage_metadata
+    return json.loads(reply.text), {
+        "tokens_in": usage.prompt_token_count or 0,
         # Thinking is billed as output.
-        "tokens_out": (usage.total_output_tokens or 0) + (usage.total_thought_tokens or 0),
+        "tokens_out": (usage.candidates_token_count or 0) + (usage.thoughts_token_count or 0),
+        # What Google really used, which decides the price.
+        "tier": FLEX if usage.traffic_type == "ON_DEMAND_FLEX" else "standard",
     }
 
 
@@ -140,7 +170,7 @@ def find_starts(
         starts = {begin + n: change for n, change in part.starts.items()}
         found.tokens_in += part.tokens_in
         found.tokens_out += part.tokens_out
-        found.new |= part.new
+        found.dollars += part.dollars
         last = max(starts)
         if end < len(paragraphs) and last > begin + 1:
             del starts[last]
@@ -165,7 +195,8 @@ def find_in_part(paragraphs: list[str], model: str, ask: Callable[[str, str], di
         saved.parent.mkdir(parents=True, exist_ok=True)
         saved.write_text(json.dumps(reply, ensure_ascii=False), encoding="utf-8")
     starts = {s["start"]: s["change"] for s in reply["scenes"]}
-    return Answer(dict(sorted(starts.items())), reply["tokens_in"], reply["tokens_out"], new)
+    paid = dollars_of(reply, model) if new else 0.0
+    return Answer(dict(sorted(starts.items())), reply["tokens_in"], reply["tokens_out"], paid)
 
 
 def check(reply: dict, paragraphs: int) -> None:
@@ -176,14 +207,17 @@ def check(reply: dict, paragraphs: int) -> None:
         raise ValueError(f"the answer names paragraphs that don't exist: {wrong}")
 
 
-def with_retries[T](ask: Callable[[], T]) -> T:
+def with_retries[T](ask: Callable[[], T], waits: tuple[int, ...] | None = None) -> T:
     """Try again after a busy server or a wrong answer, but not after a refusal."""
-    for wait in (*RETRY_WAITS, None):
+    for wait in (*(RETRY_WAITS if waits is None else waits), None):
         try:
             return ask()
         except Exception as e:
-            status = getattr(e, "status_code", None)
-            refused = status and status < 500 and status not in (408, 429)
+            # `interactions` calls it status_code, and `generate_content` calls it code.
+            status = getattr(e, "status_code", None) or getattr(e, "code", None)
+            refused = isinstance(e, Blocked) or (
+                isinstance(status, int) and status < 500 and status not in (408, 429)
+            )
             if refused or wait is None:
                 raise
             time.sleep(wait)
@@ -191,8 +225,11 @@ def with_retries[T](ask: Callable[[], T]) -> T:
 
 def blocked(e: BaseException) -> bool:
     """True if the filter of the model's maker refuses to read the text."""
+    # The search on the website uses `interactions`, which reports it as an error 400.
     codes = ("'code': 'safety'", "'code': 'prohibited_content'")
-    return getattr(e, "status_code", None) == 400 and any(code in str(e) for code in codes)
+    return isinstance(e, Blocked) or (
+        getattr(e, "status_code", None) == 400 and any(code in str(e) for code in codes)
+    )
 
 
 def cut(paragraphs: list[str], starts: set[int]) -> list[list[str]]:
@@ -247,7 +284,7 @@ def find_all(
     answers, failures, dollars = {}, {}, 0.0
     with ThreadPoolExecutor(AT_ONCE) as pool:
         jobs = {
-            pool.submit(with_retries, lambda p=paragraphs: find_starts(p, MODEL, ask)): key
+            pool.submit(with_retries, lambda p=paragraphs: find_starts(p, MODEL, ask), FLEX_WAITS): key
             for key, paragraphs in chapters.items()
         }
         for job in as_completed(jobs):
@@ -261,9 +298,7 @@ def find_all(
                 failures[key] = f"{type(e).__name__}: {str(e)[:200]}"
             else:
                 answers[key] = job.result()
-                a = answers[key]
-                if a.new:
-                    dollars += (a.tokens_in * DOLLARS_IN + a.tokens_out * DOLLARS_OUT) / 1e6
+                dollars += answers[key].dollars
                 if len(answers) % 100 == 0:
                     print(f"{len(answers)}/{len(chapters)} chapters, ${dollars:.2f}", flush=True)
             if dollars > MAX_DOLLARS or len(failures) >= MAX_FAILURES:

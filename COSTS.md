@@ -1,6 +1,6 @@
 # What Twice Told costs
 
-Made by `python -m twice_told.costs` on 19 December 2026. Run it again after new work, instead of editing this file.
+Made by `python -m twice_told.costs` on 22 December 2026. Run it again after new work, instead of editing this file.
 
 **So far: about $55.** $45.45 built the library of 100 books (23,516 scenes) and $9.09 went to tests and comparisons.
 
@@ -14,7 +14,7 @@ Made by `python -m twice_told.costs` on 19 December 2026. Run it again after new
 | Vectors of the cards* | Embedding 2 | 35,719 | $0.66 |
 | **Together** | | | **$45.45** |
 
-That is about $0.45 for an average book. After 31 December 2026 a new book will cost about $0.87.
+That is about $0.45 for an average book. After 31 December 2026 a new book will cost about $0.45: the price of 3.8 Flash doubles, but scenes and cards are now asked for at half price (Flex), because they can wait.
 
 ## 2. Tests and comparisons (paid once)
 
@@ -41,7 +41,7 @@ Almost all of it is the reranker, which reads 20 scenes. The vector of the story
 
 ## Prices
 
-Dollars per 1 million tokens. 3.8 Flash will cost twice as much after 31 December 2026.
+Dollars per 1 million tokens. 3.8 Flash will cost twice as much after 31 December 2026. With Flex it costs half of the price on that day.
 
 | Model | In | Out |
 |---|---|---|

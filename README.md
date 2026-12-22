@@ -57,7 +57,7 @@ The results above are the average of the same stories in English and Persian. In
 
 ## Cost
 
-One search costs about 1.3 cents and takes about 8 seconds. Building the library of 100 books cost about $45. The price of Gemini 3.8 Flash doubles after 31 December 2026, and these costs almost double with it. Details are in [COSTS.md](COSTS.md).
+One search costs about 1.3 cents and takes about 8 seconds. Building the library of 100 books cost about $45. The price of Gemini 3.8 Flash doubles after 31 December 2026, and the cost of a search doubles with it. Scenes and cards for new books are asked for at half price (Flex), because they can wait for their answers. Details are in [COSTS.md](COSTS.md).
 
 ## Run it yourself
 

@@ -16,11 +16,11 @@ import numpy as np
 from twice_told.clean import DB_PATH
 from twice_told.download import ROOT
 from twice_told.embed import VECTORS, embed_saved, version
-from twice_told.scenes import blocked, gemini, with_retries
+from twice_told.prices import dollars
+from twice_told.scenes import FLEX_WAITS, ask_flex, blocked, with_retries
 
 ANSWERS = ROOT / "data" / "card_answers"  # every card is kept, so we never pay twice
 MODEL = "gemini-3.8-flash"
-DOLLARS_IN, DOLLARS_OUT = 0.75, 3.75  # per million tokens, until 31 December 2026
 MAX_DOLLARS = 7  # stop asking if the new cards of one run cost more than this
 MAX_FAILURES = 10
 AT_ONCE = 32
@@ -50,24 +50,8 @@ SCHEMA = {
 
 
 def ask_gemini(text: str, model: str) -> dict:
-    reply = gemini().interactions.create(
-        model=model,
-        system_instruction=PROMPT,
-        input=text,
-        response_format={"type": "text", "mime_type": "application/json", "schema": SCHEMA},
-        generation_config={"thinking_level": "low"},
-        store=False,
-        timeout=120,
-    )
-    if reply.status != "completed" or not reply.output_text:
-        raise ValueError(f"{model} gave no answer (status: {reply.status})")
-    usage = reply.usage
-    return {
-        "experiences": json.loads(reply.output_text)["experiences"],
-        "tokens_in": usage.total_input_tokens or 0,
-        # Thinking is billed as output.
-        "tokens_out": (usage.total_output_tokens or 0) + (usage.total_thought_tokens or 0),
-    }
+    answer, facts = ask_flex(text, model, PROMPT, SCHEMA)
+    return {"experiences": answer["experiences"]} | facts
 
 
 def make_card(
@@ -86,10 +70,6 @@ def make_card(
     return card | {"new": True}
 
 
-def dollars(card: dict) -> float:
-    return (card["tokens_in"] * DOLLARS_IN + card["tokens_out"] * DOLLARS_OUT) / 1e6
-
-
 def make_all(
     scenes: dict[int, tuple[str, str]], make: Callable[[str, str], dict] = make_card
 ) -> tuple[dict[int, dict], dict[int, str]]:
@@ -97,7 +77,8 @@ def make_all(
     cards, failures, spent = {}, {}, 0.0
     with ThreadPoolExecutor(AT_ONCE) as pool:
         jobs = {
-            pool.submit(with_retries, lambda s=scene: make(*s)): i for i, scene in scenes.items()
+            pool.submit(with_retries, lambda s=scene: make(*s), FLEX_WAITS): i
+            for i, scene in scenes.items()
         }
         for job in as_completed(jobs):
             i = jobs[job]
@@ -111,7 +92,7 @@ def make_all(
                 failures[i] = f"{type(e).__name__}: {str(e)[:200]}"
             else:
                 cards[i] = job.result()
-                spent += dollars(cards[i]) if cards[i]["new"] else 0
+                spent += dollars(cards[i], MODEL) if cards[i]["new"] else 0
                 if len(cards) % 250 == 0:
                     print(f"{len(cards)}/{len(scenes)} cards, ${spent:.2f} new", flush=True)
             if spent > MAX_DOLLARS or len(failures) >= MAX_FAILURES:

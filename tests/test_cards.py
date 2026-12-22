@@ -1,4 +1,8 @@
+from datetime import date
+
 from twice_told import cards
+from twice_told.prices import price
+from twice_told.scenes import Blocked
 
 
 def test_a_card_is_asked_for_once(tmp_path, monkeypatch):
@@ -25,7 +29,7 @@ def test_a_run_stops_when_new_cards_cost_too_much(monkeypatch):
     monkeypatch.setattr(cards, "AT_ONCE", 1)
     scenes = {i: ("Emma", str(i)) for i in range(200)}
     made, _ = cards.make_all(scenes, lambda title, text: card(new=True))
-    assert cards.MAX_DOLLARS / cards.DOLLARS_IN <= len(made) < 20
+    assert cards.MAX_DOLLARS / price(cards.MODEL, date.today())[0] <= len(made) < 20
     made, failures = cards.make_all(scenes, lambda title, text: card(new=False))
     assert len(made) == 200 and not failures
 
@@ -37,9 +41,9 @@ class Refused(Exception):
 def test_a_blocked_scene_gets_an_empty_card_but_other_errors_are_failures():
     def make(title, text):
         if text == "blocked":
-            raise Refused("{'error': {'code': 'safety'}}")
+            raise Blocked("refused")
         if text == "wrong":
-            raise Refused("{'error': {'code': 'invalid_request'}}")
+            raise Refused("invalid request")
         return card(new=False)
 
     made, failures = cards.make_all({1: ("", "blocked"), 2: ("", "wrong"), 3: ("", "fine")}, make)

@@ -8,7 +8,7 @@ Google gives no count for vectors, so those are estimated from the length of the
 
 import json
 import sqlite3
-from datetime import date
+from datetime import date, timedelta
 from pathlib import Path
 
 import numpy as np
@@ -16,28 +16,14 @@ import numpy as np
 from twice_told import cards, embed, evaluate_rerank, make_eval, scenes
 from twice_told.clean import DB_PATH
 from twice_told.download import ROOT
+from twice_told.prices import CHEAP_UNTIL, FLEX, PRICES, dollars
 
 REPORT = ROOT / "COSTS.md"
 
-# Dollars per million tokens, in and out. Thinking is billed as output.
-PRICES = {
-    "gemini-3.8-flash": (0.75, 3.75),
-    "gemini-3.5-flash-lite": (0.30, 2.50),
-    "gemini-3.1-pro-preview": (2.00, 12.00),
-    "gemini-embedding-2": (0.20, 0),
-    "gemini-embedding-001": (0.15, 0),
-}
-CHEAP_UNTIL = date(2026, 12, 31)  # after this day 3.8 Flash costs twice as much
 CHARACTERS_PER_TOKEN = 4.24  # measured on all scenes, with the tokens counted for their cards
 FIRST_BOOKS = 5869  # scenes there were when the old embedding versions were compared
 INSTRUCTION_TRIAL = 1.4  # six instructions and the card trial on 600 scenes each, estimated
 PER_SEARCH = 0.0131  # average of 60 test searches with 20 scenes
-
-
-def price(model: str, day: date) -> tuple[float, float]:
-    into, out = PRICES[model]
-    twice = 2 if model == "gemini-3.8-flash" and day > CHEAP_UNTIL else 1
-    return into * twice, out * twice
 
 
 def dollars_of(files: list[Path], model: str) -> float:
@@ -45,9 +31,15 @@ def dollars_of(files: list[Path], model: str) -> float:
     total = 0.0
     for file in files:
         answer = json.loads(file.read_text(encoding="utf-8"))
-        into, out = price(model, date.fromtimestamp(file.stat().st_mtime))
-        total += (answer["tokens_in"] * into + answer["tokens_out"] * out) / 1e6
+        total += dollars(answer, model, date.fromtimestamp(file.stat().st_mtime))
     return total
+
+
+def dollars_later(files: list[Path], model: str) -> float:
+    """What the same answers would cost at half price, after the price of 3.8 Flash has doubled."""
+    day = CHEAP_UNTIL + timedelta(days=1)
+    answers = (json.loads(file.read_text(encoding="utf-8")) for file in files)
+    return sum(dollars(answer | {"tier": FLEX}, model, day) for answer in answers)
 
 
 def vectors(model: str, texts: int, characters: int) -> float:
@@ -108,8 +100,8 @@ def main() -> None:
          dollars_of(ranked[lite], lite)),
     ]
     built, tested = sum(r[3] for r in library), sum(r[3] for r in tests)
-    flash_part, vector_part = library[0][3] + library[1][3], library[2][3] + library[3][3]
-    book, book_later = built / books, (2 * flash_part + vector_part) / books
+    vector_part = library[2][3] + library[3][3]
+    book, book_later = built / books, (dollars_later(split + made, flash) + vector_part) / books
     searches = "\n".join(
         f"| {n:,} | ${n * PER_SEARCH:,.2f} | ${n * PER_SEARCH * 2:,.2f} |" for n in (100, 1000, 10_000)
     )
@@ -124,7 +116,7 @@ Made by `python -m twice_told.costs` on {date.today():%d %B %Y}. Run it again af
 
 {table(library)}
 
-That is about ${book:.2f} for an average book. After 31 December 2026 a new book will cost about ${book_later:.2f}.
+That is about ${book:.2f} for an average book. After 31 December 2026 a new book will cost about ${book_later:.2f}: the price of 3.8 Flash doubles, but scenes and cards are now asked for at half price (Flex), because they can wait.
 
 ## 2. Tests and comparisons (paid once)
 
@@ -141,7 +133,7 @@ Almost all of it is the reranker, which reads 20 scenes. The vector of the story
 
 ## Prices
 
-Dollars per 1 million tokens. 3.8 Flash will cost twice as much after 31 December 2026.
+Dollars per 1 million tokens. 3.8 Flash will cost twice as much after 31 December 2026. With Flex it costs half of the price on that day.
 
 | Model | In | Out |
 |---|---|---|
