@@ -5,6 +5,12 @@
 Then open http://127.0.0.1:8000. Every search costs about 1.3 cents. How to put it online is in
 deploy/DEPLOY.md.
 
+To try the page for free, without Gemini, Qdrant or cloud.env:
+
+    uv run python -m twice_told.web --test
+
+Then open http://127.0.0.1:8001. Every story gets the same answer (constants.py).
+
 The page is design/app (index.html, css/, js/, assets/, data/). index.html is read again for every
 visit and never changed on disk: on the way out it is marked as live and gets the real size of the
 library. Served by any other server, or opened without this one, it stays the preview.
@@ -17,7 +23,7 @@ Settings, all optional on your own computer:
     TWICE_TOLD_PAGE     the address of the page when it is somewhere else (pages.py). This is then only the server
     TWICE_TOLD_LIMIT    paid searches a day, for everyone together
     UMAMI_WEBSITE_ID    turns on the visitor statistics
-    PORT                where it listens, 8000 if empty
+    PORT                where it listens. If empty: 8000, or 8001 with --test
     K_SERVICE           set by Cloud Run. Without it, only this computer can open the site
 """
 
@@ -27,6 +33,7 @@ import json
 import os
 import re
 import sqlite3
+import sys
 import time
 import uuid
 from collections import Counter
@@ -42,6 +49,7 @@ from pydantic import BaseModel
 from starlette.middleware.cors import CORSMiddleware
 from starlette.middleware.trustedhost import TrustedHostMiddleware
 
+from twice_told import constants, saved
 from twice_told.clean import DB_PATH
 from twice_told.download import ROOT
 from twice_told.rerank import MODEL, pick, rerank
@@ -51,7 +59,7 @@ from twice_told.search import name, search
 
 APP = ROOT / "design" / "app"
 PAGE = APP / "index.html"
-HOST, PORT = "127.0.0.1", 8000
+HOST, PORT, TEST_PORT = "127.0.0.1", 8000, 8001
 SHORTEST, LONGEST = 50, 1000  # characters, the same as in the page
 PEEK = 420  # characters of each scene that the magnifying glass can show
 
@@ -319,12 +327,25 @@ for folder in ("css", "js", "assets", "data"):
     app.mount(f"/{folder}", StaticFiles(directory=APP / folder, check_dir=False), name=folder)
 
 
+def use_constants() -> None:
+    """Answer without Gemini. These searches get their own file, so they never mix with real ones."""
+    global search, rerank, store
+    search, rerank, store = constants.search, constants.rerank, saved.File
+    saved.FILE = saved.FILE.with_name("test_searches.db")
+
+
 def main() -> None:
     online = "K_SERVICE" in os.environ  # only Cloud Run sets this
+    test = "--test" in sys.argv[1:]
+    if test and (online or INVITE):
+        raise SystemExit("--test gives every story the same answer, so it is not for a site with invited people.")
+    if test:
+        use_constants()
+        print("Test: every story gets the same answer, and Gemini is not used.")
     if online and not (INVITE and HOSTS):
         raise SystemExit("Online, the site needs TWICE_TOLD_INVITE and TWICE_TOLD_HOSTS: every search costs money.")
     # With an invite there is no list of requests, because it would hold the invite link.
-    uvicorn.run(app, host="0.0.0.0" if online else HOST, port=int(os.environ.get("PORT") or PORT), access_log=not INVITE)
+    uvicorn.run(app, host="0.0.0.0" if online else HOST, port=int(os.environ.get("PORT") or (TEST_PORT if test else PORT)), access_log=not INVITE)
 
 
 if __name__ == "__main__":
