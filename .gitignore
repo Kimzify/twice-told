@@ -10,7 +10,7 @@ data/
 # Made by twice_told.pack: what goes to Google Cloud
 .deploy/
 
-# The published page, with its own repository (deploy/page.sh)
+# The published page, a copy of the branch gh-pages (deploy/page.sh)
 .page/
 
 # The sign-in of the tunnel to this computer (deploy/laptop.sh)

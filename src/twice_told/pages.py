@@ -34,9 +34,9 @@ TAKE_INVITE = """<script>
 
 README = """# The page of Twice Told
 
-The published files of the website. They are made by a program, so changes here are lost with the next version.
+The published files of https://kimzify.github.io/twice-told/. They are made by a program, so changes here are lost with the next version.
 
-The project itself is at https://github.com/Kimzify/twice-told.
+The code is in the branch main: https://github.com/Kimzify/twice-told
 """
 
 

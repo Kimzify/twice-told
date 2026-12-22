@@ -4,7 +4,7 @@ Tell a short true story from your life, in any language you like, and get the sc
 
 ![The first page: a box to write a story in, in front of a painted library where eight small characters wait](docs/screenshots/story.jpg)
 
-**Status:** the search works from the command line and on a website, which is [open to everybody](https://kimzify.github.io/twice-told-library/). Together, all visitors have 100 searches a day. The page itself (its drawings and animations) has [its own repository](https://github.com/Kimzify/twice-told-library).
+**Status:** the search works from the command line and on a website, which is [open to everybody](https://kimzify.github.io/twice-told/). Together, all visitors have 100 searches a day. The page itself (its drawings and animations) is in the branch [gh-pages](https://github.com/Kimzify/twice-told/tree/gh-pages).
 
 ## The website
 

@@ -30,7 +30,7 @@ gcloud auth application-default login
 deploy/setup.sh
 ```
 
-3. For the page: make a public repository on GitHub, turn on Pages for its `main` branch, and write the address in `site.env` as `TWICE_TOLD_PAGE`, with / at the end. Everything in that repository is public. Without this setting, the server shows the page itself.
+3. For the page: write its address in `site.env` as `TWICE_TOLD_PAGE`, such as `https://<name>.github.io/<repository>/`, with / at the end. `deploy/page.sh` puts the page in the branch `gh-pages` of that repository, which must be public. After the first time, turn on Pages for that branch in the settings on GitHub. Without this setting, the server shows the page itself.
 
 4. Optional, for visitor statistics: make a free account on [Umami Cloud](https://cloud.umami.is), add a website, and write its Website ID in `site.env`.
 
