@@ -17,6 +17,10 @@ from twice_told.store import DIMENSIONS, nearest, qdrant
 
 # Reading the candidates is 90% of the price. 30 was not clearly better, see COMPARISONS.md.
 CANDIDATES = 20
+# Books that no story gets, by number. They stay in the library, so this can be undone by removing the line.
+HIDDEN = {
+    16: "Peter Pan: in the UK, Great Ormond Street Hospital still has a right to be paid for some uses",
+}
 
 
 def answer(story: str) -> list[dict]:
@@ -27,12 +31,12 @@ def answer(story: str) -> list[dict]:
 
 def search(story: str, limit: int = CANDIDATES) -> list[dict]:
     """The candidates in the order of the search, with their text."""
-    return find(shorten(embed([story], "query"), DIMENSIONS)[0], limit)
+    return find(shorten(embed([story], "query"), DIMENSIONS)[0], limit, without=tuple(HIDDEN))
 
 
-def find(vector: np.ndarray, limit: int = CANDIDATES, cards: bool = True) -> list[dict]:
-    """The scenes closest to a story that is already a vector."""
-    points = nearest(qdrant(), vector, limit, cards)
+def find(vector: np.ndarray, limit: int = CANDIDATES, cards: bool = True, without: tuple[int, ...] = ()) -> list[dict]:
+    """The scenes closest to a story that is already a vector, `without` some books."""
+    points = nearest(qdrant(), vector, limit, cards, without=without)
     db = sqlite3.connect(DB_PATH)
     db.row_factory = sqlite3.Row
     rows = db.execute(

@@ -26,3 +26,12 @@ def test_answer_is_empty_when_nothing_is_similar(monkeypatch):
     monkeypatch.setattr(search, "search", lambda story: scenes)
     monkeypatch.setattr(search, "rerank", lambda *a: rerank(*a, ask=lambda *q: Reply(poor)))
     assert search.answer("story") == []
+
+
+def test_a_story_never_gets_a_hidden_book(monkeypatch):
+    asked = {}
+    monkeypatch.setattr(search, "embed", lambda *a: None)
+    monkeypatch.setattr(search, "shorten", lambda *a: ["vector"])
+    monkeypatch.setattr(search, "find", lambda vector, limit, **more: asked.update(more) or [])
+    search.search("my story")
+    assert asked == {"without": tuple(search.HIDDEN)} and 16 in search.HIDDEN

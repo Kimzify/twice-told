@@ -19,6 +19,8 @@ Every search is saved with its answer (saved.py), unless the person asks us not 
 
 Settings, all optional on your own computer:
     TWICE_TOLD_INVITE   a secret. Only people who opened /join/<secret> get in. Needed online.
+    TWICE_TOLD_OPEN     1: everybody may search. Guests (people without an invite) get fewer searches
+    TWICE_TOLD_CONTACT  the email address on the privacy page
     TWICE_TOLD_HOSTS    the names the site answers to, with commas between them. Needed online.
     TWICE_TOLD_PAGE     the address of the page when it is somewhere else (pages.py). This is then only the server
     TWICE_TOLD_LIMIT    paid searches a day, for everyone together
@@ -38,6 +40,8 @@ import time
 import uuid
 from collections import Counter
 from collections.abc import Iterator
+from html import escape
+from ipaddress import ip_address, ip_network
 from typing import Literal
 from urllib.parse import urlsplit
 
@@ -55,25 +59,31 @@ from twice_told.download import ROOT
 from twice_told.rerank import MODEL, pick, rerank
 from twice_told.saved import KEEP_DAYS, now, store
 from twice_told.scenes import blocked
-from twice_told.search import name, search
+from twice_told.search import HIDDEN, name, search
 
 APP = ROOT / "design" / "app"
-PAGE = APP / "index.html"
+PAGE, PRIVACY = APP / "index.html", APP / "privacy.html"
 HOST, PORT, TEST_PORT = "127.0.0.1", 8000, 8001
 SHORTEST, LONGEST = 50, 1000  # characters, the same as in the page
 PEEK = 420  # characters of each scene that the magnifying glass can show
 
 INVITE = os.environ.get("TWICE_TOLD_INVITE", "")
+OPEN = os.environ.get("TWICE_TOLD_OPEN", "") == "1"
+CONTACT = os.environ.get("TWICE_TOLD_CONTACT", "")
+MAKER = "https://github.com/Kimzify"
 HOSTS = [h.strip() for h in os.environ.get("TWICE_TOLD_HOSTS", "").split(",") if h.strip()]
 PAGE_URL = os.environ.get("TWICE_TOLD_PAGE", "")
 LIMIT = int(os.environ.get("TWICE_TOLD_LIMIT", "100"))  # a day, for everyone together
-LIMIT_EACH = 20  # a day, for one browser. Only in memory: LIMIT is the one that guards the money
+LIMIT_EACH = 20  # a day, for one invited browser. Only in memory: LIMIT is the one that guards the money
+GUEST_EACH = 5  # a day, for one internet address. In memory too
+GUEST_SHARE = 0.7  # of LIMIT. The rest of the day is kept for invited people
 UMAMI = os.environ.get("UMAMI_WEBSITE_ID", "")
 COOKIE = "twice_told"
 
 # The only other website whose scripts may read our answers.
 origins = [f"{urlsplit(PAGE_URL).scheme}://{urlsplit(PAGE_URL).netloc}"] if PAGE_URL else []
-told: Counter[tuple[str, str]] = Counter()  # day and browser: how many searches
+told: Counter[tuple[str, str]] = Counter()  # day and browser (or address of a guest): how many searches
+SALT = os.urandom(16)  # new at every start, so nobody can turn what we count back into an address
 
 app = FastAPI(docs_url=None, redoc_url=None, openapi_url=None)
 # Without this, another website could reach the search through a name that points to this computer.
@@ -82,10 +92,10 @@ app.add_middleware(TrustedHostMiddleware, allowed_hosts=[HOST, "localhost", *HOS
 
 @app.middleware("http")
 async def at_the_door(request: Request, call_next) -> Response:
-    """Only invited browsers get in. Every reply says what browsers and search engines may do with it."""
+    """Only invited browsers get in, unless the site is open. Every reply says what browsers and search engines may do with it."""
     path = request.url.path
     open_to_all = path.startswith("/join/") or path == "/api/join" or (path == "/" and PAGE_URL)
-    if INVITE and not open_to_all and not visitor(request):
+    if INVITE and not OPEN and not open_to_all and not visitor(request):
         reply = HTMLResponse(CLOSED, 403)
     else:
         reply = await call_next(request)
@@ -125,6 +135,26 @@ def visitor(request: Request) -> str:
     return browser if browser and hmac.compare_digest(shown.encode(), signed(browser).encode()) else ""
 
 
+def guest(request: Request) -> bool:
+    """Somebody without an invite, on a site that is open to everybody."""
+    return OPEN and not visitor(request)
+
+
+def address(request: Request) -> str:
+    """Stands for the internet address of a guest, to count their searches. Never saved or printed."""
+    shown = request.client.host if request.client else ""
+    if "K_SERVICE" in os.environ:
+        # Google adds the real address at the end. Anything before it was written by the visitor.
+        shown = request.headers.get("X-Forwarded-For", "").rpartition(",")[2].strip()
+    try:
+        # One home gets a whole block of the long addresses, so the block counts as one visitor.
+        if ip_address(shown).version == 6:
+            shown = str(ip_network(f"{shown}/64", strict=False))
+    except ValueError:
+        shown = ""  # all unknown addresses count as one visitor
+    return hashlib.blake2b(shown.encode(), key=SALT, digest_size=16).hexdigest()
+
+
 def right(code: str) -> bool:
     return bool(INVITE) and hmac.compare_digest(code.encode(), INVITE.encode())
 
@@ -151,16 +181,16 @@ class Invite(BaseModel):
 
 @app.post("/api/join")
 def api_join(body: Invite, request: Request) -> dict:
-    """A page at another address changes its invite for a pass, or checks the pass it has. This also wakes the server."""
+    """A page changes its invite for a pass, or checks the pass it has. A guest gets none. This also wakes the server."""
     browser = visitor(request) or (uuid.uuid4().hex if right(body.code) else "")
-    if INVITE and not browser:
+    if INVITE and not browser and not OPEN:
         raise HTTPException(403, "closed")
-    return {"pass": signed(browser) if browser else ""}
+    return {"pass": signed(browser) if browser else "", "guest": OPEN and not browser}
 
 
 class Story(BaseModel):
     story: str
-    save: bool = True
+    save: bool | None = None  # nothing said: yes for invited people, no for guests
 
 
 class Vote(BaseModel):
@@ -178,10 +208,29 @@ def page(request: Request) -> Response:
     return HTMLResponse(connect(PAGE.read_text(encoding="utf-8"), *library()))
 
 
+@app.get("/privacy.html")
+def privacy() -> Response:
+    if not PRIVACY.exists():
+        raise HTTPException(404, f"{PRIVACY.relative_to(ROOT)} is missing. It is not in git yet.")
+    return HTMLResponse(with_contact(PRIVACY.read_text(encoding="utf-8")))
+
+
+def with_contact(html: str) -> str:
+    """The privacy page with the way to reach us. Without an email address, that is the profile on GitHub."""
+    way = (
+        f'<a href="mailto:{escape(CONTACT)}">{escape(CONTACT)}</a>'
+        if CONTACT
+        else f'send me a private message on LinkedIn or X. Both are on <a href="{MAKER}">my GitHub profile</a>. '
+        "Please don’t use a GitHub issue, because everybody can read those"
+    )
+    return html.replace("{contact}", way)
+
+
 def library() -> tuple[int, int]:
-    """How many scenes and books there are."""
+    """How many scenes and books a story is compared with."""
     db = sqlite3.connect(DB_PATH)
-    counts = db.execute("SELECT COUNT(*), COUNT(DISTINCT book_id) FROM passages").fetchone()
+    hidden = f"WHERE book_id NOT IN ({','.join('?' * len(HIDDEN))})"
+    counts = db.execute(f"SELECT COUNT(*), COUNT(DISTINCT book_id) FROM passages {hidden}", list(HIDDEN)).fetchone()
     db.close()
     return counts
 
@@ -203,17 +252,23 @@ def api_search(body: Story, request: Request) -> StreamingResponse:
     story = " ".join(body.story.split())
     if not SHORTEST <= len(story) <= LONGEST:
         raise HTTPException(422, f"A story has {SHORTEST} to {LONGEST} characters.")
-    me = (now().date().isoformat(), visitor(request))
-    if INVITE and told[me] >= LIMIT_EACH:
+    stranger = guest(request)
+    today = now().date().isoformat()
+    me = (today, address(request) if stranger else visitor(request))
+    for old in [k for k in list(told) if k[0] != today]:
+        told.pop(old, None)
+    if (INVITE or OPEN) and told[me] >= (GUEST_EACH if stranger else LIMIT_EACH):
         raise HTTPException(429, "you")
-    if not store().take(LIMIT):
+    limit = int(LIMIT * GUEST_SHARE) if stranger else LIMIT
+    if not store().take(limit):
         raise HTTPException(429, "full")
     told[me] += 1
-    lines = (json.dumps(step, ensure_ascii=False) + "\n" for step in steps(story, body.save))
+    save = not stranger if body.save is None else body.save
+    lines = (json.dumps(step, ensure_ascii=False) + "\n" for step in steps(story, save, limit))
     return StreamingResponse(lines, media_type="application/x-ndjson")
 
 
-def steps(story: str, save: bool = True) -> Iterator[dict]:
+def steps(story: str, save: bool, limit: int) -> Iterator[dict]:
     """Tell the page when each real step is done. The story is never printed."""
     started = time.monotonic()
     ordered: list[dict] = []
@@ -221,7 +276,7 @@ def steps(story: str, save: bool = True) -> Iterator[dict]:
         ordered = search(story)
         yield {"step": "found", "books": [peek(c) for c in ordered]}
         found = time.monotonic()
-        ordered = read(story, ordered)
+        ordered = read(story, ordered, limit)
         picked = pick(ordered)
         scenes = [show(scene) for scene in picked]
         done = time.monotonic()
@@ -238,12 +293,12 @@ def steps(story: str, save: bool = True) -> Iterator[dict]:
         yield {"step": "failed", "why": why}
 
 
-def read(story: str, candidates: list[dict]) -> list[dict]:
+def read(story: str, candidates: list[dict], limit: int) -> list[dict]:
     """Rerank, and try once more after a wrong answer or a busy server. The second try is paid too."""
     try:
         return rerank(story, candidates, MODEL)[0]
     except Exception as e:
-        if blocked(e) or not store().take(LIMIT):
+        if blocked(e) or not store().take(limit):
             raise
         print(f"reading again after {type(e).__name__} {getattr(e, 'status_code', '')}")
         return rerank(story, candidates, MODEL)[0]

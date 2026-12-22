@@ -19,6 +19,7 @@ def client(monkeypatch, tmp_path):
     monkeypatch.setattr(saved, "FILE", tmp_path / "searches.db")
     monkeypatch.setattr(web, "store", saved.File)
     monkeypatch.setattr(web, "INVITE", "")
+    monkeypatch.setattr(web, "OPEN", False)
     web.told.clear()
     return TestClient(web.app, base_url="http://127.0.0.1:8000")
 
@@ -175,6 +176,116 @@ def test_the_site_does_not_go_online_without_an_invite(monkeypatch):
         web.main()
 
 
+@pytest.fixture
+def public(online, monkeypatch):
+    """Open to everybody, and friends still have their invite."""
+    monkeypatch.setattr(web, "OPEN", True)
+    return online
+
+
+def friend(client):
+    return {"Authorization": f"Bearer {client.post('/api/join', json={'code': 'open-sesame'}).json()['pass']}"}
+
+
+def refused(client, headers=None):
+    return client.post("/api/search", json={"story": STORY}, headers=headers or {}).json().get("detail")
+
+
+def test_everybody_can_search_when_the_site_is_open(public, monkeypatch):
+    fake(monkeypatch)
+    for code in ["", "wrong"]:
+        assert public.post("/api/join", json={"code": code}).json() == {"pass": "", "guest": True}
+    assert ask(public)[-1]["step"] == "done"
+    door = public.post("/api/join", json={"code": "open-sesame"}).json()
+    assert door["pass"] and door["guest"] is False
+
+
+def test_a_guest_has_fewer_searches_than_a_friend(public, monkeypatch):
+    fake(monkeypatch)
+    monkeypatch.setattr(web, "GUEST_EACH", 1)
+    ask(public)
+    assert refused(public) == "you"
+    assert refused(public, {"Authorization": "Bearer me.0000"}) == "you"  # a false pass is no pass
+    assert public.post("/api/search", json={"story": STORY}, headers=friend(public)).status_code == 200
+
+
+def test_guests_leave_a_part_of_the_day_for_friends(public, monkeypatch):
+    asked = fake(monkeypatch)
+    monkeypatch.setattr(web, "LIMIT", 10)
+    monkeypatch.setattr(web, "GUEST_EACH", 100)
+    for _ in range(7):
+        ask(public)
+    assert refused(public) == "full"
+    known = friend(public)
+    for _ in range(3):
+        assert public.post("/api/search", json={"story": STORY}, headers=known).status_code == 200
+    assert refused(public, known) == "full" and len(asked) == 10
+
+
+def test_a_second_try_of_a_guest_stays_in_the_share_of_guests(public, monkeypatch):
+    asked = fake(monkeypatch, error=ValueError("x"))
+    monkeypatch.setattr(web, "LIMIT", 2)  # one for guests
+    ask(public)
+    assert len(asked) == 1
+
+
+def test_a_story_of_a_guest_is_only_kept_when_they_say_so(public, monkeypatch):
+    fake(monkeypatch)
+    ask(public), ask(public, save=False)
+    assert saved.File().all() == []
+    ask(public, save=True)
+    assert len(saved.File().all()) == 1
+
+
+def test_guests_are_counted_by_the_address_that_google_adds(public, monkeypatch, capsys):
+    fake(monkeypatch)
+    monkeypatch.setenv("K_SERVICE", "twice-told")
+    monkeypatch.setattr(web, "GUEST_EACH", 1)
+
+    def search_from(*path):
+        reply = public.post("/api/search", json={"story": STORY, "save": True}, headers={"X-Forwarded-For": ", ".join(path)})
+        return reply.status_code
+
+    assert search_from("203.0.113.7") == 200
+    assert search_from("198.51.100.1", "203.0.113.7") == 429  # the first one is invented by the visitor
+    assert search_from("203.0.113.8") == 200
+    assert search_from("2001:db8:1:2::1") == 200
+    assert search_from("2001:db8:1:2:ffff::9") == 429  # the same home
+    assert search_from("2001:db8:1:3::1") == 200
+    assert search_from("nonsense") == 200 and search_from("") == 429
+    everything = json.dumps(saved.File().all()) + str(web.told) + capsys.readouterr().out
+    assert "203.0.113" not in everything and "2001:db8" not in everything
+
+
+def test_yesterday_is_forgotten(public, monkeypatch):
+    fake(monkeypatch)
+    web.told[("2020-01-01", "somebody")] = 5
+    ask(public)
+    assert len(web.told) == 1 and "2020-01-01" not in str(web.told)
+
+
+def test_the_privacy_page_says_how_to_reach_us(client, monkeypatch):
+    monkeypatch.setattr(web, "CONTACT", "")
+    assert web.MAKER in web.with_contact("ask: {contact}")
+    monkeypatch.setattr(web, "CONTACT", "hello@example.com")
+    assert web.with_contact("ask: {contact}") == 'ask: <a href="mailto:hello@example.com">hello@example.com</a>'
+    monkeypatch.setattr(web, "CONTACT", '"><script>')
+    assert "<script" not in web.with_contact("ask: {contact}")
+    if web.PRIVACY.exists():
+        assert "{contact}" not in client.get("/privacy.html").text
+
+
+def test_hidden_books_are_not_in_the_numbers(monkeypatch, tmp_path):
+    monkeypatch.setattr(web, "DB_PATH", tmp_path / "books.db")
+    with sqlite3.connect(web.DB_PATH) as db:
+        db.execute("CREATE TABLE passages (book_id)")
+        db.executemany("INSERT INTO passages VALUES (?)", [(1,), (1,), (2,), (16,)])
+    monkeypatch.setattr(web, "HIDDEN", {16: "why"})
+    assert web.library() == (3, 2)
+    monkeypatch.setattr(web, "HIDDEN", {})
+    assert web.library() == (4, 3)
+
+
 PAGE = "https://somebody.example/library/"
 
 
@@ -197,7 +308,7 @@ def test_a_page_elsewhere_changes_its_invite_for_a_pass(apart, monkeypatch):
 
     card = apart.post("/api/join", json={"code": "open-sesame"}).json()["pass"]
     headers = {"Authorization": f"Bearer {card}"}
-    assert apart.post("/api/join", json={}, headers=headers).json() == {"pass": card}
+    assert apart.post("/api/join", json={}, headers=headers).json() == {"pass": card, "guest": False}
     assert apart.post("/api/search", json={"story": STORY}, headers=headers).status_code == 200
     monkeypatch.setattr(web, "LIMIT_EACH", 1)
     assert apart.post("/api/search", json={"story": STORY}, headers=headers).json()["detail"] == "you"
@@ -297,7 +408,7 @@ def test_statistics_only_with_a_real_id(monkeypatch):
         "stage", "view", "edge", "pen", "ask", "story", "mic", "tongue", "count", "hint", "say",
         "book", "more", "none", "share", "card", "mine", "line", "send", "keep", "post", "said",
         "friends", "meet", "cast", "rate", "bar", "play", "time", "ending", "speed", "hide", "show",
-        "private", "unsaved", "example",
+        "private", "choice", "privacy", "example",
     ],
 )
 def test_page_has_every_element_the_scripts_use(needed):

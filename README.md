@@ -4,7 +4,7 @@ Tell a short true story from your life, in any language you like, and get the sc
 
 ![The first page: a box to write a story in, in front of a painted library where eight small characters wait](docs/screenshots/story.jpg)
 
-**Status:** the search works from the command line and on a website, which is online for invited friends. The page itself (its drawings and animations) has [its own repository](https://github.com/Kimzify/twice-told-library).
+**Status:** the search works from the command line and on a website, which is [open to everybody](https://kimzify.github.io/twice-told-library/). Together, all visitors have 100 searches a day. The page itself (its drawings and animations) has [its own repository](https://github.com/Kimzify/twice-told-library).
 
 ## The website
 
@@ -121,7 +121,7 @@ uv run python -m pytest
 
 ## Privacy
 
-Your story is sent to Google's Gemini API, to make its vector and to compare it with the scenes. The command-line search does not save it. The website saves your story with the answer for 6 months, to check how good the search is, unless you tick "Don't keep mine". It never saves who you are. [deploy/DEPLOY.md](deploy/DEPLOY.md) has the details.
+Your story is sent to Google's Gemini API, to make its vector and to compare it with the scenes. The command-line search does not save it. The website only keeps your story when you tick "Keep mine". Then it is saved with the answer for 6 months, to check how good the search is. It never saves who you are. [deploy/DEPLOY.md](deploy/DEPLOY.md) has the details.
 
 ## More to read
 

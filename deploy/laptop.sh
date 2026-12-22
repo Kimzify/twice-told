@@ -36,7 +36,8 @@ until_ready test -S "$folder/socket"
 tunnel up --hostname twice-told --accept-dns=false  # the first time, this shows a link to sign in
 name=$(tunnel status --json | python3 -c 'import json, sys; print(json.load(sys.stdin)["Self"]["DNSName"].rstrip("."))')
 
-TWICE_TOLD_HOSTS=$name PORT=$port .venv/bin/python -u -m twice_told.web >"$folder/server.log" 2>&1 & started+=($!)
+# Never open to everybody: strangers are answered by Google's server, not by this computer.
+TWICE_TOLD_OPEN= TWICE_TOLD_HOSTS=$name PORT=$port .venv/bin/python -u -m twice_told.web >"$folder/server.log" 2>&1 & started+=($!)
 until_ready answers "http://127.0.0.1:$port"
 caffeinate -i -w $$ & started+=($!)  # no sleep while this runs. Closing the lid still stops everything
 
@@ -49,6 +50,11 @@ echo "Friends can search on this computer now. Ctrl+C cuts it off."
 tailscale --socket "$folder/socket" funnel "$port" & started+=($!)  # the first time, this shows a link to allow it
 # When one part stops, all stop, so that the page goes to the other server.
 all_run() { local one; for one in "${started[@]}"; do kill -0 "$one" 2>/dev/null || return 1; done; }
-while all_run; do sleep 1; done
-echo "One part stopped by itself. See $folder"
+# Qdrant may have been on already, and then it is not one of ours. Without it no search works.
+missing=0
+while all_run && [ $missing -lt 5 ]; do
+  if answers http://127.0.0.1:6333/readyz; then missing=0; else missing=$((missing + 1)); fi
+  sleep 1
+done
+echo "One part stopped by itself, or Qdrant is off. See $folder"
 exit 1

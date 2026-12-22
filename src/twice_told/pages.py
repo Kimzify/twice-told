@@ -19,7 +19,7 @@ import sys
 from pathlib import Path
 
 from twice_told.pack import SKIP
-from twice_told.web import APP, PAGE, connect, library
+from twice_told.web import APP, PAGE, PRIVACY, connect, library, with_contact
 
 # The invite is in the part of the address after #, which browsers never send to a server. It is taken out
 # of the address before anything else runs, so the statistics and a shared screen don't show it. When
@@ -72,6 +72,8 @@ def build(app: Path, out: Path, server: str, size: tuple[int, int]) -> str:
         shutil.copytree(app / part, out / part, ignore=SKIP)
     html = (app / PAGE.name).read_text(encoding="utf-8")
     before.write_text(published(html, folder, server, *size), encoding="utf-8")
+    private = (app / PRIVACY.name).read_text(encoding="utf-8")
+    (out / PRIVACY.name).write_text(with_contact(private), encoding="utf-8")
     (out / "README.md").write_text(README, encoding="utf-8")
     (out / ".nojekyll").touch()  # GitHub must hand out the files as they are
     return folder

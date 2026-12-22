@@ -14,7 +14,7 @@ uv run python -m twice_told.pack
 gcloud --project "$project" --quiet run deploy twice-told --source .deploy --region "$region" \
   --service-account "twice-told-site@$project.iam.gserviceaccount.com" --allow-unauthenticated \
   --memory 2Gi --cpu 1 --cpu-boost --min-instances 0 --max-instances 1 --concurrency 20 --timeout 300 \
-  --set-env-vars "^|^GOOGLE_GENAI_USE_ENTERPRISE=$GOOGLE_GENAI_USE_ENTERPRISE|GOOGLE_CLOUD_PROJECT=$project|GOOGLE_CLOUD_LOCATION=$GOOGLE_CLOUD_LOCATION|TWICE_TOLD_STORE=firestore|TWICE_TOLD_INVITE=$TWICE_TOLD_INVITE|TWICE_TOLD_HOSTS=$host|TWICE_TOLD_LIMIT=$TWICE_TOLD_LIMIT|TWICE_TOLD_PAGE=${TWICE_TOLD_PAGE:-}|UMAMI_WEBSITE_ID=$UMAMI_WEBSITE_ID"
+  --set-env-vars "^|^GOOGLE_GENAI_USE_ENTERPRISE=$GOOGLE_GENAI_USE_ENTERPRISE|GOOGLE_CLOUD_PROJECT=$project|GOOGLE_CLOUD_LOCATION=$GOOGLE_CLOUD_LOCATION|TWICE_TOLD_STORE=firestore|TWICE_TOLD_INVITE=$TWICE_TOLD_INVITE|TWICE_TOLD_HOSTS=$host|TWICE_TOLD_LIMIT=$TWICE_TOLD_LIMIT|TWICE_TOLD_OPEN=${TWICE_TOLD_OPEN:-}|TWICE_TOLD_CONTACT=${TWICE_TOLD_CONTACT:-}|TWICE_TOLD_PAGE=${TWICE_TOLD_PAGE:-}|UMAMI_WEBSITE_ID=$UMAMI_WEBSITE_ID"
 if [ -n "${TWICE_TOLD_PAGE:-}" ]; then
   echo "Invite link: $TWICE_TOLD_PAGE#$TWICE_TOLD_INVITE"
 else

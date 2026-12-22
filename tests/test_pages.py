@@ -12,7 +12,7 @@ SERVER = "https://server.example"
 
 @pytest.fixture
 def app(tmp_path):
-    files = {"index.html": HTML, "css/base.css": "a", "js/main.js": "b", "assets/mori.webp": "c", "data/examples.json": "[]"}
+    files = {"index.html": HTML, "privacy.html": "ask: {contact}", "css/base.css": "a", "js/main.js": "b", "assets/mori.webp": "c", "data/examples.json": "[]"}
     for name, text in files.items():
         file = tmp_path / "app" / name
         file.parent.mkdir(parents=True, exist_ok=True)
@@ -36,6 +36,12 @@ def test_the_page_knows_its_server_and_its_files(app):
         assert f'"{link}"' in html and (out / link).exists()
     assert (out / "assets/mori.webp").exists() and (out / "data/examples.json").exists()
     assert not list(out.rglob(".DS_Store"))
+
+
+def test_the_privacy_page_is_published_too(app, monkeypatch):
+    monkeypatch.setattr(web, "CONTACT", "hello@example.com")
+    build(app)
+    assert "mailto:hello@example.com" in (app.parent / "out" / "privacy.html").read_text()
 
 
 def test_the_invite_is_taken_before_the_statistics_start(app, monkeypatch):

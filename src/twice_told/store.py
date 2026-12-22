@@ -115,8 +115,10 @@ def nearest(
     cards: bool = True,
     exact: bool = True,
     ef: int = 256,
+    without: tuple[int, ...] = (),
 ) -> list[models.ScoredPoint]:
     """The scenes closest to a story, by text and by card together. `cards=False`: text only.
+    `without`: the numbers of books to leave out.
 
     `exact` compares the story with every scene. With 23,516 scenes that takes about 10 ms, and
     the HNSW index missed some right scenes. With far more scenes, turn it off and measure again;
@@ -124,15 +126,17 @@ def nearest(
     """
     query = vector.tolist()
     how = models.SearchParams(exact=exact, hnsw_ef=ef)
+    left_out = models.FieldCondition(key="book_id", match=models.MatchAny(any=list(without)))
+    rule = models.Filter(must_not=[left_out]) if without else None
     if not cards:
         return client.query_points(
-            COLLECTION, query=query, using="text", limit=limit, search_params=how
+            COLLECTION, query=query, using="text", limit=limit, search_params=how, query_filter=rule
         ).points
     points = client.query_points(
         COLLECTION,
         prefetch=[
-            models.Prefetch(query=query, using="text", limit=DEPTH, params=how),
-            models.Prefetch(query=[query], using="card", limit=DEPTH, params=how),
+            models.Prefetch(query=query, using="text", limit=DEPTH, params=how, filter=rule),
+            models.Prefetch(query=[query], using="card", limit=DEPTH, params=how, filter=rule),
         ],
         query=models.RrfQuery(rrf=models.Rrf(k=RRF_K)),
         limit=limit + 10,

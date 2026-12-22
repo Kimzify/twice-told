@@ -1,9 +1,9 @@
 # Put Twice Told online
 
-The site is for a small group of friends. The page is on GitHub Pages, so it opens at once. The search is on Google Cloud Run: one container with the program, the library and Qdrant. It sleeps when nobody visits, and then costs nothing. The page wakes it when an invited person comes in, so it is usually ready before the story is written.
+The site is open to everybody, and friends with an invite link get more searches. The page is on GitHub Pages, so it opens at once. The search is on Google Cloud Run: one container with the program, the library and Qdrant. It sleeps when nobody visits, and then costs nothing. The page wakes it when somebody comes in, so it is usually ready before the story is written.
 
 ```
-friend ── invite link ──> GitHub Pages: the page
+visitor, or friend with an invite link ──> GitHub Pages: the page
                                │ story and pass
                                v
                           Cloud Run: search + Qdrant + library ──> Gemini (about 1.3 cents a search)
@@ -52,7 +52,20 @@ deploy/deploy.sh
 
 When both change, the old page must still work with the new server, because they are never replaced at the same moment.
 
-At the end it shows the invite link. Everybody can open the page, but only people who opened that link can search. To close the door for everyone, write another `TWICE_TOLD_INVITE` in `site.env` and deploy again.
+At the end it shows the invite link. To take away every invite, write another `TWICE_TOLD_INVITE` in `site.env` and deploy again.
+
+### Open to everybody, or only to friends
+
+`TWICE_TOLD_OPEN=1` in `site.env` lets everybody search. Empty: only people who opened the invite link. The server decides this, so after a change only `deploy/deploy.sh` is needed.
+
+| | Guest | Friend with the invite link |
+|---|---|---|
+| Searches a day | 5 for each internet address | 20 for each browser |
+| Part of the daily limit | 70%, together | all of it |
+| Is the story kept? | Only after a tick at "Keep mine" | Yes, unless they tick "Don't keep mine" |
+| Who answers | Only Google's server | Your own computer first, when it is on |
+
+Before opening it: make the budget from step 5 above. The privacy page sends people to the GitHub profile, or to an email address if you write one in `TWICE_TOLD_CONTACT`. Everybody can see that address.
 
 ## Search on your own computer
 
@@ -81,14 +94,17 @@ Then open http://127.0.0.1:8010. Mark the scenes as right, partly right or wrong
 
 | | |
 |---|---|
-| Invite link | Nobody else can search |
+| Invite link | Nobody else can search, unless `TWICE_TOLD_OPEN=1` |
 | 100 searches a day together | About $1.30 a day, and $2.60 from January 2027. A second try after an error counts too. Change it in `site.env` |
 | 20 searches a day for each browser | One person can't use up the day. Forgotten when the container sleeps |
+| 5 searches a day for each internet address of a guest | Slows down one person or a simple robot. Forgotten when the container sleeps |
+| 30% of the day is only for invited people | Guests can't close the library for friends |
 | One container at most | A crowd waits instead of costing more |
 
 ## What is kept about people
 
-- **Firestore:** the story, the scenes that were read and shown, the time, the thumbs and our marks. No name, address or visitor number. Deleted about 6 months later. Not saved when the person ticked "Don't keep mine".
+- **Firestore:** the story, the scenes that were read and shown, the time, the thumbs and our marks. No name, address or visitor number. Deleted about 6 months later. Not saved when a friend ticked "Don't keep mine", or when a guest did not tick "Keep mine".
+- **Memory of the server:** how often each guest searched today, by internet address, in a form that can't be read back. Never written down.
 - **In the browser:** a random number that says "invited". It is never saved with a story. The page sends it itself, because many browsers block a cookie between two addresses. The code of the invite link stands after # in the address, which browsers do not send to GitHub, and the page takes it out before Umami starts.
 - **GitHub:** sees who loads the page, like every host. Never a story.
 - **Umami:** visits and events. `search`, `found`, `nothing fits`, `thumb` and `share` are results, `click: …` is a button, and `problem: …` is anything that went wrong. Never words of a story, a book or the message of an error. No cookies.

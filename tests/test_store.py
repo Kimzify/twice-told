@@ -57,3 +57,14 @@ def test_equal_scores_always_come_in_the_same_order(client):
     found = store.nearest(client, np.array([0.0, 1.0]), limit=2)
     assert found[0].score == found[1].score
     assert [p.id for p in found] == [7, 9]
+
+
+@pytest.mark.parametrize("cards", [True, False])
+def test_books_can_be_left_out(client, cards):
+    facts = {i: f | {"book_id": book} for (i, f), book in zip(FACTS.items(), [1, 2, 2])}
+    store.build(client, np.array([7, 9, 12]), VECTORS, CARD_IDS, CARDS, facts)
+
+    def found(**more):
+        return {p.id for p in store.nearest(client, np.array([0.1, 1.0]), limit=3, cards=cards, **more)}
+
+    assert found() == {7, 9, 12} and found(without=(2,)) == {7} and found(without=(1, 2)) == set()
