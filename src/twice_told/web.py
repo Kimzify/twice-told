@@ -307,6 +307,7 @@ def show(scene: dict) -> dict:
         "place": ", ".join(p for p in places if p) or "no chapter title",
         "grade": scene["grade"],
         "reason": scene["reason"],
+        "quote": scene.get("quote", ""),  # for the picture to share. Empty: the page chooses one itself
         "text": scene["text"],
         "before": scene["position"] > 1,  # the chapter starts earlier than this scene
         "after": scene["position"] < last,

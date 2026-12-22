@@ -321,6 +321,7 @@ def test_a_scene_says_if_the_chapter_goes_on(monkeypatch, tmp_path, position, be
     with sqlite3.connect(web.DB_PATH) as db:
         db.execute("CREATE TABLE passages (book_id, chapter, position)")
         db.executemany("INSERT INTO passages VALUES (1, 1, ?)", [(1,), (2,), (3,)])
-    scene = web.show(SCENE | {"position": position, "grade": 3, "reason": "r"})
+    scene = web.show(SCENE | {"position": position, "grade": 3, "reason": "r", "quote": "One."})
+    assert scene["quote"] == "One."
     assert (scene["before"], scene["after"]) == (before, after)
     assert scene["place"] == "CHAPTER I" and not {"id", "score"} & set(scene)

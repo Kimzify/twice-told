@@ -33,7 +33,7 @@ For every story
 3. **Search.** The story is compared with scene texts and cards, and Qdrant merges the two lists. The story can be in another language than the novels: both are compared by meaning, without translation.
 4. **Rerank.** Gemini reads the best 20 scenes, grades each one and gives a reason. If no scene is good enough, nothing is shown.
 
-The model only returns scene numbers, grades and reasons. The novel's text always comes from the database, so the model can't invent a quotation.
+The model returns scene numbers, grades, reasons and a short quote for the picture to share. The novel's text always comes from the database. A quote is only used if the same words are in the scene, so the model can't invent a quotation.
 
 ## Results
 

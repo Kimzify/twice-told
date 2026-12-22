@@ -1,6 +1,6 @@
 import pytest
 
-from twice_told.rerank import Reply, pick, question, rerank
+from twice_told.rerank import QUOTE, Reply, from_book, pick, question, rerank
 
 SCENES = [{"id": i, "book_id": i % 4, "text": f"text of scene {i};"} for i in range(100, 130)]
 
@@ -47,6 +47,52 @@ def test_a_scene_named_twice_is_kept_once():
 def test_wrong_answers_are_refused(best):
     with pytest.raises(ValueError):
         rerank("story", SCENES, "m", lambda text, model: Reply(best))
+
+
+BOOK = "\u201cWhere were you going?\u201d she asked.\n\nI don\u2019t _remember_ now\u2014I was just walking across a big field."
+
+
+@pytest.mark.parametrize(
+    "quote",
+    [
+        "I don\u2019t remember now\u2014I was just walking across a big field.",
+        "I don't remember now-I was just walking across a big field.",
+        '"i don\'t _remember_ now\u2014I was  just walking across a big field."',
+    ],
+)
+def test_a_quote_gets_the_exact_words_of_the_book(quote):
+    assert from_book(quote, BOOK) == "I don\u2019t remember now\u2014I was just walking across a big field."
+
+
+def test_a_quote_can_start_with_someone_speaking():
+    assert from_book('"Where were you going?" she asked.', BOOK) == "\u201cWhere were you going?\u201d she asked."
+
+
+@pytest.mark.parametrize(
+    "quote",
+    [
+        "",
+        '"',
+        "I do not remember now, I was walking across a field.",  # changed words
+        "\u201cWhere were you going?\u201d I was just walking across a big field.",  # words left out
+        "alking across a big field.",  # half a word
+        "a big field.",  # too short for a picture
+    ],
+)
+def test_a_quote_that_is_not_in_the_scene_is_dropped(quote):
+    assert from_book(quote, BOOK) == ""
+
+
+def test_a_quote_too_long_for_the_picture_is_dropped():
+    assert from_book("word " * 100, "word " * 200) == "" and QUOTE[1] < 500
+
+
+def test_a_scene_gets_its_quote_or_an_empty_one():
+    def ask(text, model):
+        return Reply([{"scene": n, "grade": 3, "reason": "", "quote": q} for n, q in [(1, BOOK[-32:]), (2, "Not in any book at all.")]])
+
+    result, _ = rerank("story", [{"id": i, "book_id": i, "text": BOOK} for i in (1, 2)], "m", ask)
+    assert [s["quote"] for s in result] == [BOOK[-32:], ""]
 
 
 def test_shown_scenes_are_good_and_from_different_books():
