@@ -14,9 +14,11 @@ Every search is saved with its answer (saved.py), unless the person asks us not 
 Settings, all optional on your own computer:
     TWICE_TOLD_INVITE   a secret. Only people who opened /join/<secret> get in. Needed online.
     TWICE_TOLD_HOSTS    the names the site answers to, with commas between them. Needed online.
+    TWICE_TOLD_PAGE     the address of the page when it is somewhere else (pages.py). This is then only the server
     TWICE_TOLD_LIMIT    paid searches a day, for everyone together
     UMAMI_WEBSITE_ID    turns on the visitor statistics
-    K_SERVICE, PORT     set by Cloud Run. Without K_SERVICE, only this computer can open the site
+    PORT                where it listens, 8000 if empty
+    K_SERVICE           set by Cloud Run. Without it, only this computer can open the site
 """
 
 import hashlib
@@ -31,12 +33,14 @@ from collections import Counter
 from collections.abc import Iterator
 from concurrent.futures import Future, ThreadPoolExecutor
 from typing import Literal
+from urllib.parse import urlsplit
 
 import uvicorn
 from fastapi import FastAPI, HTTPException, Request, Response
 from fastapi.responses import HTMLResponse, RedirectResponse, StreamingResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
+from starlette.middleware.cors import CORSMiddleware
 from starlette.middleware.trustedhost import TrustedHostMiddleware
 
 from twice_told.care import needs_help
@@ -55,11 +59,14 @@ PEEK = 420  # characters of each scene that the magnifying glass can show
 
 INVITE = os.environ.get("TWICE_TOLD_INVITE", "")
 HOSTS = [h.strip() for h in os.environ.get("TWICE_TOLD_HOSTS", "").split(",") if h.strip()]
+PAGE_URL = os.environ.get("TWICE_TOLD_PAGE", "")
 LIMIT = int(os.environ.get("TWICE_TOLD_LIMIT", "100"))  # a day, for everyone together
 LIMIT_EACH = 20  # a day, for one browser. Only in memory: LIMIT is the one that guards the money
 UMAMI = os.environ.get("UMAMI_WEBSITE_ID", "")
 COOKIE = "twice_told"
 
+# The only other website whose scripts may read our answers.
+origins = [f"{urlsplit(PAGE_URL).scheme}://{urlsplit(PAGE_URL).netloc}"] if PAGE_URL else []
 told: Counter[tuple[str, str]] = Counter()  # day and browser: how many searches
 helpers = ThreadPoolExecutor(4)  # for the help check, which runs next to the search
 
@@ -71,7 +78,9 @@ app.add_middleware(TrustedHostMiddleware, allowed_hosts=[HOST, "localhost", *HOS
 @app.middleware("http")
 async def at_the_door(request: Request, call_next) -> Response:
     """Only invited browsers get in. Every reply says what browsers and search engines may do with it."""
-    if INVITE and not request.url.path.startswith("/join/") and not visitor(request):
+    path = request.url.path
+    open_to_all = path.startswith("/join/") or path == "/api/join" or (path == "/" and PAGE_URL)
+    if INVITE and not open_to_all and not visitor(request):
         reply = HTMLResponse(CLOSED, 403)
     else:
         reply = await call_next(request)
@@ -84,6 +93,12 @@ async def at_the_door(request: Request, call_next) -> Response:
     return reply
 
 
+# Added last, so it is the outermost: a refusal must be readable for the page too.
+app.add_middleware(
+    CORSMiddleware, allow_origins=origins, allow_methods=["POST"], allow_headers=["Authorization", "Content-Type"],
+)  # fmt: skip
+
+
 CLOSED = """<!DOCTYPE html><html lang="en"><meta charset="utf-8"><title>Twice Told</title>
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <body style="margin:0;min-height:100vh;display:grid;place-items:center;background:#f6e9cd;color:#4a2c1c;
@@ -93,22 +108,29 @@ It is open to invited friends for now. If you have an invite link, please open i
 
 
 def signed(browser: str) -> str:
-    """A cookie that only we can make. A new invite secret makes all the old cookies worthless."""
+    """A pass that only we can make. A new invite secret makes all the old passes worthless."""
     return f"{browser}.{hmac.new(INVITE.encode(), browser.encode(), hashlib.sha256).hexdigest()}"
 
 
 def visitor(request: Request) -> str:
     """The random number of an invited browser, or nothing. It is never saved with a story."""
-    cookie = request.cookies.get(COOKIE, "")
-    browser = cookie.partition(".")[0]
-    return browser if browser and hmac.compare_digest(cookie.encode(), signed(browser).encode()) else ""
+    # A page at another address can't use our cookie, because many browsers block it there. It sends its pass itself.
+    shown = request.headers.get("Authorization", "").removeprefix("Bearer ") or request.cookies.get(COOKIE, "")
+    browser = shown.partition(".")[0]
+    return browser if browser and hmac.compare_digest(shown.encode(), signed(browser).encode()) else ""
+
+
+def right(code: str) -> bool:
+    return bool(INVITE) and hmac.compare_digest(code.encode(), INVITE.encode())
 
 
 @app.get("/join/{code}")
 def join(code: str, request: Request) -> Response:
     """The invite link. It leaves a cookie and goes to the page, so the secret is not in the address."""
-    if not INVITE or not hmac.compare_digest(code.encode(), INVITE.encode()):
+    if not right(code):
         return HTMLResponse(CLOSED, 403)
+    if PAGE_URL:
+        return RedirectResponse(f"{PAGE_URL}#{INVITE}", 303)  # for invite links from before the page moved
     reply = RedirectResponse("/", 303)
     if not visitor(request):
         reply.set_cookie(
@@ -116,6 +138,19 @@ def join(code: str, request: Request) -> Response:
             httponly=True, samesite="lax", secure=request.url.hostname not in (HOST, "localhost"),
         )  # fmt: skip
     return reply
+
+
+class Invite(BaseModel):
+    code: str = ""
+
+
+@app.post("/api/join")
+def api_join(body: Invite, request: Request) -> dict:
+    """A page at another address changes its invite for a pass, or checks the pass it has. This also wakes the server."""
+    browser = visitor(request) or (uuid.uuid4().hex if right(body.code) else "")
+    if INVITE and not browser:
+        raise HTTPException(403, "closed")
+    return {"pass": signed(browser) if browser else ""}
 
 
 class Story(BaseModel):
@@ -130,7 +165,9 @@ class Vote(BaseModel):
 
 
 @app.get("/")
-def page() -> HTMLResponse:
+def page(request: Request) -> Response:
+    if PAGE_URL:
+        return RedirectResponse(PAGE_URL + (f"#{INVITE}" if visitor(request) else ""), 303)
     if not PAGE.exists():
         raise HTTPException(404, f"{PAGE.relative_to(ROOT)} is missing. It is not in git yet.")
     return HTMLResponse(connect(PAGE.read_text(encoding="utf-8"), *library()))
@@ -150,7 +187,8 @@ def connect(html: str, scenes: int, books: int) -> str:
     html = re.sub(r"<body\b", live, html, count=1)
     if re.fullmatch(r"[0-9a-f-]{36}", UMAMI):
         # Counts visits without cookies. The page never gives it a word of the story.
-        script = f'<script defer src="https://cloud.umami.is/script.js" data-website-id="{UMAMI}"></script>'
+        # async: where Umami is slow or blocked, the page must not wait for it.
+        script = f'<script async src="https://cloud.umami.is/script.js" data-website-id="{UMAMI}"></script>'
         html = html.replace("</head>", f"  {script}\n</head>", 1)
     return html
 
@@ -296,8 +334,8 @@ def main() -> None:
     online = "K_SERVICE" in os.environ  # only Cloud Run sets this
     if online and not (INVITE and HOSTS):
         raise SystemExit("Online, the site needs TWICE_TOLD_INVITE and TWICE_TOLD_HOSTS: every search costs money.")
-    # Cloud Run keeps its own list of requests. Here, the list would hold the invite link.
-    uvicorn.run(app, host="0.0.0.0" if online else HOST, port=int(os.environ["PORT"]) if online else PORT, access_log=not online)
+    # With an invite there is no list of requests, because it would hold the invite link.
+    uvicorn.run(app, host="0.0.0.0" if online else HOST, port=int(os.environ.get("PORT") or PORT), access_log=not INVITE)
 
 
 if __name__ == "__main__":

@@ -10,6 +10,12 @@ data/
 # Made by twice_told.pack: what goes to Google Cloud
 .deploy/
 
+# The published page, with its own repository (deploy/page.sh)
+.page/
+
+# The sign-in of the tunnel to this computer (deploy/laptop.sh)
+.laptop/
+
 # Private: keys, the Google Cloud project, personal stories and working notes
 .env
 cloud.env

@@ -183,6 +183,60 @@ def test_the_site_does_not_go_online_without_an_invite(monkeypatch):
         web.main()
 
 
+PAGE = "https://somebody.example/library/"
+
+
+@pytest.fixture
+def apart(online, monkeypatch):
+    """The page is at another address than the server."""
+    monkeypatch.setattr(web, "PAGE_URL", PAGE)
+    web.origins.append("https://somebody.example")
+    yield online
+    web.origins.remove("https://somebody.example")
+
+
+def test_a_page_elsewhere_changes_its_invite_for_a_pass(apart, monkeypatch):
+    asked = fake(monkeypatch)
+    for code in ["", "wrong"]:
+        assert apart.post("/api/join", json={"code": code}).status_code == 403
+    for headers in [{}, {"Authorization": "Bearer me.0000"}, {"Authorization": "Bearer open-sesame"}]:
+        assert apart.post("/api/search", json={"story": STORY}, headers=headers).status_code == 403
+    assert not asked
+
+    card = apart.post("/api/join", json={"code": "open-sesame"}).json()["pass"]
+    headers = {"Authorization": f"Bearer {card}"}
+    assert apart.post("/api/join", json={}, headers=headers).json() == {"pass": card}
+    assert apart.post("/api/search", json={"story": STORY}, headers=headers).status_code == 200
+    monkeypatch.setattr(web, "LIMIT_EACH", 1)
+    assert apart.post("/api/search", json={"story": STORY}, headers=headers).json()["detail"] == "you"
+    monkeypatch.setattr(web, "INVITE", "a new secret")
+    assert apart.post("/api/join", json={}, headers=headers).status_code == 403
+
+
+def test_only_our_own_page_can_read_the_answers(apart):
+    def allowed(origin):
+        ask_first = {"Origin": origin, "Access-Control-Request-Method": "POST", "Access-Control-Request-Headers": "authorization,content-type"}
+        first = apart.options("/api/search", headers=ask_first).headers.get("access-control-allow-origin")
+        refused = apart.post("/api/search", json={"story": STORY}, headers={"Origin": origin})
+        assert refused.status_code == 403
+        return {first, refused.headers.get("access-control-allow-origin")}
+
+    assert allowed("https://somebody.example") == {"https://somebody.example"}
+    assert allowed("https://somebody.example.evil.com") == {None}
+
+
+def test_old_links_lead_to_the_page(apart):
+    def goes_to(path):
+        reply = apart.get(path, follow_redirects=False)
+        return reply.status_code, reply.headers.get("location")
+
+    assert goes_to("/") == (303, PAGE)  # no invite, so none is given away
+    assert goes_to("/join/wrong") == (403, None)
+    assert goes_to("/join/open-sesame") == (303, f"{PAGE}#open-sesame")
+    apart.cookies.set(web.COOKIE, web.signed("me"))
+    assert goes_to("/") == (303, f"{PAGE}#open-sesame")
+
+
 @pytest.mark.parametrize(
     "change, status",
     [({"id": "unknown"}, 404), ({"vote": "maybe"}, 422), ({"scene": 1}, 422), ({"scene": -1}, 422), ({"scene": None}, 422)],
@@ -239,6 +293,7 @@ def test_statistics_only_with_a_real_id(monkeypatch):
     assert "umami" not in web.connect(page, 1, 1)
     monkeypatch.setattr(web, "UMAMI", "0b1e0000-1111-2222-3333-444455556666")
     assert 'data-website-id="0b1e0000-1111-2222-3333-444455556666"></script>\n</head>' in web.connect(page, 1, 1)
+    assert "<script async" in web.connect(page, 1, 1)  # a slow Umami must not hold up the page
     monkeypatch.setattr(web, "UMAMI", '"><script>')
     assert "<script" not in web.connect(page, 1, 1)
 

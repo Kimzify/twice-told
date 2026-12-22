@@ -1,9 +1,12 @@
 # Put Twice Told online
 
-The site runs on Google Cloud Run, for a small group of friends. One container holds the page, the program, the library and Qdrant. It sleeps when nobody visits, and then costs nothing.
+The site is for a small group of friends. The page is on GitHub Pages, so it opens at once. The search is on Google Cloud Run: one container with the program, the library and Qdrant. It sleeps when nobody visits, and then costs nothing. The page wakes it when an invited person comes in, so it is usually ready before the story is written.
 
 ```
-friend ── invite link ──> Cloud Run: page + Qdrant + library ──> Gemini (about 1.3 cents a search)
+friend ── invite link ──> GitHub Pages: the page
+                               │ story and pass
+                               v
+                          Cloud Run: search + Qdrant + library ──> Gemini (about 1.3 cents a search)
                                │
                                └──> Firestore: stories, answers, thumbs, and the count of the day
 your computer: review page ────────────^
@@ -27,17 +30,44 @@ gcloud auth application-default login
 deploy/setup.sh
 ```
 
-3. Optional, for visitor statistics: make a free account on [Umami Cloud](https://cloud.umami.is), add a website, and write its Website ID in `site.env`.
+3. For the page: make a public repository on GitHub, turn on Pages for its `main` branch, and write the address in `site.env` as `TWICE_TOLD_PAGE`, with / at the end. Everything in that repository is public. Without this setting, the server shows the page itself.
 
-4. In the Google Cloud console, under Billing → Budgets & alerts, make a budget. Choose one with a spend cap if it can be chosen for Gemini.
+4. Optional, for visitor statistics: make a free account on [Umami Cloud](https://cloud.umami.is), add a website, and write its Website ID in `site.env`.
+
+5. In the Google Cloud console, under Billing → Budgets & alerts, make a budget. Choose one with a spend cap if it can be chosen for Gemini.
 
 ## Every new version
+
+The page (drawings, texts, buttons). Ready after about a minute, but a browser may show the old page for 10 minutes:
+
+```bash
+deploy/page.sh
+```
+
+The server (search, library, limits, invite):
 
 ```bash
 deploy/deploy.sh
 ```
 
-At the end it shows the invite link. Only people who opened that link get in. To close the door for everyone, write another `TWICE_TOLD_INVITE` in `site.env` and deploy again.
+When both change, the old page must still work with the new server, because they are never replaced at the same moment.
+
+At the end it shows the invite link. Everybody can open the page, but only people who opened that link can search. To close the door for everyone, write another `TWICE_TOLD_INVITE` in `site.env` and deploy again.
+
+## Search on your own computer
+
+[Tailscale Funnel](https://tailscale.com/kb/1223/funnel) gives your computer an address on the internet. Once: `brew install tailscale`.
+
+```bash
+deploy/laptop.sh
+```
+
+The first time, it shows a link to sign in, a link to allow Funnel, and a line for `site.env` (`TWICE_TOLD_LAPTOP`). After that, run `deploy/page.sh` once, so that the page knows the address. The address stays the same.
+
+- **On:** friends search on your computer, as long as it is awake and online.
+- **Off:** press Ctrl+C or close the window. The connection is cut at once, also for a search that is running. The page then asks Google's server.
+- **What can be reached:** only the search on port 8020, with the invite link. Not your files, Qdrant or the review page. Anyone can see the address, but not the invite.
+- The 100 searches a day are counted together with Google's server, and the stories are saved in the same place.
 
 ## Check the answers
 
@@ -58,9 +88,10 @@ Then open http://127.0.0.1:8010. Mark the scenes as right, partly right or wrong
 
 ## What is kept about people
 
-- **Firestore:** the story, the scenes that were read and shown, the time, the thumbs and our marks. No name, address or visitor number. Deleted about 6 months later. Not saved when the person ticked "Don't save my story".
-- **Cookie:** a random number that says "invited". It is never saved with a story.
-- **Umami:** visits and events (search, found, nothing fits, failed, thumb, share). Never words of a story. No cookies.
+- **Firestore:** the story, the scenes that were read and shown, the time, the thumbs and our marks. No name, address or visitor number. Deleted about 6 months later. Not saved when the person ticked "Don't keep mine".
+- **In the browser:** a random number that says "invited". It is never saved with a story. The page sends it itself, because many browsers block a cookie between two addresses. The code of the invite link stands after # in the address, which browsers do not send to GitHub, and the page takes it out before Umami starts.
+- **GitHub:** sees who loads the page, like every host. Never a story.
+- **Umami:** visits and events. `search`, `found`, `nothing fits`, `thumb` and `share` are results, `click: …` is a button, and `problem: …` is anything that went wrong. Never words of a story, a book or the message of an error. No cookies.
 - **Logs:** how long a search took and the kind of an error, never the story. The list of visits is turned off.
 - **Gemini:** gets the story to make its vector, to compare it with the scenes, and to notice when someone may be in danger.
 
@@ -68,4 +99,5 @@ Then open http://127.0.0.1:8010. Mark the scenes as right, partly right or wrong
 
 - The image is built by Google from `.deploy/`, which `python -m twice_told.pack` makes from a short list of files.
 - `deploy/restore.py` checks the checksum of Qdrant and that the vectors are complete. If not, the build stops and the old version stays online.
-- To take the site offline: `gcloud run services delete twice-told --region europe-west4`. The stories in Firestore stay.
+- To go back to one address: empty `TWICE_TOLD_PAGE` in `site.env` and run `deploy/deploy.sh`. The server still has the page.
+- To take the search offline: `gcloud run services delete twice-told --region europe-west4`. The stories in Firestore stay.
