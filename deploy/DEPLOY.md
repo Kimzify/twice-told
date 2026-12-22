@@ -93,7 +93,7 @@ Then open http://127.0.0.1:8010. Mark the scenes as right, partly right or wrong
 - **GitHub:** sees who loads the page, like every host. Never a story.
 - **Umami:** visits and events. `search`, `found`, `nothing fits`, `thumb` and `share` are results, `click: …` is a button, and `problem: …` is anything that went wrong. Never words of a story, a book or the message of an error. No cookies.
 - **Logs:** how long a search took and the kind of an error, never the story. The list of visits is turned off.
-- **Gemini:** gets the story to make its vector, to compare it with the scenes, and to notice when someone may be in danger.
+- **Gemini:** gets the story to make its vector and to compare it with the scenes.
 
 ## Good to know
 

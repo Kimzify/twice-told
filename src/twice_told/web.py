@@ -31,7 +31,6 @@ import time
 import uuid
 from collections import Counter
 from collections.abc import Iterator
-from concurrent.futures import Future, ThreadPoolExecutor
 from typing import Literal
 from urllib.parse import urlsplit
 
@@ -43,7 +42,6 @@ from pydantic import BaseModel
 from starlette.middleware.cors import CORSMiddleware
 from starlette.middleware.trustedhost import TrustedHostMiddleware
 
-from twice_told.care import needs_help
 from twice_told.clean import DB_PATH
 from twice_told.download import ROOT
 from twice_told.rerank import MODEL, pick, rerank
@@ -68,7 +66,6 @@ COOKIE = "twice_told"
 # The only other website whose scripts may read our answers.
 origins = [f"{urlsplit(PAGE_URL).scheme}://{urlsplit(PAGE_URL).netloc}"] if PAGE_URL else []
 told: Counter[tuple[str, str]] = Counter()  # day and browser: how many searches
-helpers = ThreadPoolExecutor(4)  # for the help check, which runs next to the search
 
 app = FastAPI(docs_url=None, redoc_url=None, openapi_url=None)
 # Without this, another website could reach the search through a name that points to this computer.
@@ -210,7 +207,6 @@ def api_search(body: Story, request: Request) -> StreamingResponse:
 
 def steps(story: str, save: bool = True) -> Iterator[dict]:
     """Tell the page when each real step is done. The story is never printed."""
-    help_check = helpers.submit(needs_help, story)
     started = time.monotonic()
     ordered: list[dict] = []
     try:
@@ -224,22 +220,14 @@ def steps(story: str, save: bool = True) -> Iterator[dict]:
         print(f"search {found - started:.1f} s, reading {done - found:.1f} s, {len(scenes)} shown")
         seconds = {"search": round(found - started, 1), "reading": round(done - found, 1)}
         search_id = keep(story, ordered, picked, scenes, seconds=seconds) if save else None
-        yield {"step": "done", "id": search_id, "results": scenes, "help": answer_of(help_check)}
+        yield {"step": "done", "id": search_id, "results": scenes}
     except Exception as e:
         # Only the kind of error: its message could hold the story.
         print(f"search failed: {type(e).__name__} {getattr(e, 'status_code', '')}")
         why = "blocked" if blocked(e) else "broken"
         if save:
             keep(story, ordered, failed=why)
-        yield {"step": "failed", "why": why, "help": answer_of(help_check)}
-
-
-def answer_of(help_check: Future) -> bool:
-    """The help check is usually ready long before the search. Nobody waits long for it."""
-    try:
-        return help_check.result(timeout=5)
-    except Exception:
-        return False
+        yield {"step": "failed", "why": why}
 
 
 def read(story: str, candidates: list[dict]) -> list[dict]:

@@ -18,7 +18,6 @@ def client(monkeypatch, tmp_path):
     monkeypatch.setattr(web, "show", lambda scene: {"title": scene["title"]})
     monkeypatch.setattr(saved, "FILE", tmp_path / "searches.db")
     monkeypatch.setattr(web, "store", saved.File)
-    monkeypatch.setattr(web, "needs_help", lambda story: "danger" in story)
     monkeypatch.setattr(web, "INVITE", "")
     web.told.clear()
     return TestClient(web.app, base_url="http://127.0.0.1:8000")
@@ -47,7 +46,7 @@ def test_every_real_step_is_told_in_order(client, monkeypatch):
     fake(monkeypatch)
     found, done = ask(client)
     assert found == {"step": "found", "books": [{"title": "Emma", "text": "One. Two."}]}
-    assert done == {"step": "done", "id": done["id"], "results": [{"title": "Emma"}], "help": False}
+    assert done == {"step": "done", "id": done["id"], "results": [{"title": "Emma"}]}
 
 
 def test_nothing_fits(client, monkeypatch):
@@ -109,13 +108,6 @@ def test_the_answer_arrives_even_if_saving_fails(client, monkeypatch):
     monkeypatch.setattr(saved.File, "add", broken)
     done = ask(client)[-1]
     assert done["results"] and done["id"] is None
-
-
-def test_help_is_offered_with_an_answer_and_without_one(client, monkeypatch):
-    fake(monkeypatch)
-    assert ask(client, STORY + " danger")[-1]["help"] is True
-    fake(monkeypatch, error=Blocked("{'error': {'code': 'safety'}}"))
-    assert ask(client, STORY + " danger")[-1] == {"step": "failed", "why": "blocked", "help": True}
 
 
 def test_the_daily_limit_holds_before_anything_is_paid(client, monkeypatch):
@@ -257,7 +249,7 @@ def test_wrong_length_is_refused_before_anything_is_paid(client, monkeypatch, st
 
 def test_an_error_is_tried_twice_and_never_shows_the_story(client, monkeypatch, capsys):
     asked = fake(monkeypatch, error=ValueError(f"wrong: {STORY}"))
-    assert ask(client)[-1] == {"step": "failed", "why": "broken", "help": False}
+    assert ask(client)[-1] == {"step": "failed", "why": "broken"}
     printed = capsys.readouterr()
     assert len(asked) == 2 and "family" not in printed.out + printed.err
 
@@ -268,7 +260,7 @@ class Blocked(Exception):
 
 def test_a_blocked_story_is_not_sent_again(client, monkeypatch):
     asked = fake(monkeypatch, error=Blocked("{'error': {'code': 'prohibited_content'}}"))
-    assert ask(client)[-1] == {"step": "failed", "why": "blocked", "help": False}
+    assert ask(client)[-1] == {"step": "failed", "why": "blocked"}
     assert len(asked) == 1
 
 
@@ -305,7 +297,7 @@ def test_statistics_only_with_a_real_id(monkeypatch):
         "stage", "view", "edge", "pen", "ask", "story", "mic", "tongue", "count", "hint", "say",
         "book", "more", "none", "share", "card", "mine", "line", "send", "keep", "post", "said",
         "friends", "meet", "cast", "rate", "bar", "play", "time", "ending", "speed", "hide", "show",
-        "private", "unsaved", "help", "example",
+        "private", "unsaved", "example",
     ],
 )
 def test_page_has_every_element_the_scripts_use(needed):

@@ -4,7 +4,7 @@ from unittest.mock import MagicMock
 
 import pytest
 
-from twice_told import care, saved
+from twice_told import saved
 
 ROW = {"id": "a" * 32, "story": "s", "shown": [{"id": 1}], "read": [], "failed": ""}
 
@@ -64,12 +64,3 @@ def test_firestore_counts_and_hides_its_own_date(monkeypatch):
     assert "expires" not in cloud.get(ROW["id"])
     cloud.note(ROW["id"], "votes", 0, "up")
     assert doc.update.call_args[0][0] == {"votes.scene1": "up"}
-
-
-def test_a_broken_help_check_stops_nothing_and_prints_no_story(monkeypatch, capsys):
-    def broken(story):
-        raise ValueError(story)
-
-    monkeypatch.setattr(care, "ask_gemini", broken)
-    assert care.needs_help("my secret") is False
-    assert "secret" not in capsys.readouterr().out
