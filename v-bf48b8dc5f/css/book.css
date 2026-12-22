@@ -1,0 +1,424 @@
+/* Live caption banner */
+#say {
+  position: absolute;
+  left: 50%;
+  bottom: 22px;
+  translate: -50% 0;
+  width: max-content;
+  max-width: calc(100% - 32px);
+  text-align: center;
+  background: #fdf5e0ee;
+  border-radius: 16px 22px 15px 24px / 22px 15px 24px 16px;
+  box-shadow: inset 0 0 0 1.5px #c9a066, 0 8px 24px #3a1c0c33;
+  padding: 11px 26px 12px;
+  transition: opacity .35s, visibility .35s;
+}
+
+#say b {
+  display: block;
+  font: 700 25px/1.2 var(--serif);
+}
+
+#say span {
+  display: block;
+  font-size: 14.5px;
+  color: var(--soft);
+  text-wrap: balance;
+}
+
+/* Open result book */
+#book {
+  position: absolute;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  transition: opacity .35s, visibility .35s;
+}
+
+#book > div {
+  min-width: 0;
+  padding: 7.5% 8% 6%;
+  overflow: auto;
+  scrollbar-width: thin;
+  scrollbar-color: #c9a066 transparent;
+}
+
+#book .l {
+  padding-inline: 13% 9%;
+}
+
+#book .r {
+  padding: 7.5% 0 50px 9%;
+  overflow: hidden;
+}
+
+#book .r .text {
+  height: 100%;
+  overflow: auto;
+  padding-inline-end: 15%;
+  scrollbar-width: thin;
+  scrollbar-color: #c9a066 transparent;
+  mask-image: linear-gradient(#000 calc(100% - 34px), #0000);
+}
+
+.text p:last-child {
+  padding-bottom: 30px;
+}
+
+#book h2 {
+  margin: 0;
+  font: 700 clamp(25px, 2.7vw, 38px)/1.08 var(--serif);
+  text-wrap: balance;
+}
+
+.by {
+  margin: 6px 0 0;
+  font-size: 15px;
+  line-height: 1.5;
+  color: var(--soft);
+}
+
+/* Quill writes the title and the author. What is not written yet keeps its place. */
+#book .l i {
+  font-style: normal;
+  opacity: 0;
+}
+
+.yours {
+  margin: 26px 0 0;
+  font-size: 14.5px;
+  line-height: 1.55;
+  color: var(--soft);
+}
+
+.yours span {
+  display: block;
+  margin-top: 4px;
+  text-align: start;
+}
+
+.yours span[lang="fa"] {
+  font-family: var(--serif);
+  font-size: 18px;
+  line-height: 1.75;
+}
+
+.yours b {
+  font-weight: 500;
+  color: var(--ink);
+}
+
+.text {
+  font: 400 clamp(17.5px, 1.4vw, 20px)/1.55 var(--serif);
+}
+
+.text p {
+  margin: 0 0 .6em;
+  text-align: start;
+}
+
+.text p[lang="fa"] {
+  line-height: 1.85;
+}
+
+/* Scene switcher and action buttons below the open book */
+#below {
+  position: absolute;
+  inset-inline: 0;
+  display: grid;
+  gap: 11px;
+  justify-items: center;
+  pointer-events: none;
+}
+
+#below > :not(.away) {
+  pointer-events: auto;
+}
+
+#more {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+  justify-content: center;
+  max-width: 100%;
+  padding: 0 16px;
+  transition: opacity .35s, visibility .35s;
+}
+
+#more button {
+  border: 0;
+  border-radius: 11px 14px 10px 13px;
+  background: var(--page);
+  box-shadow: inset 0 0 0 1.5px #c9a066, 0 6px 16px #3a1c0c38;
+  padding: 9px 16px;
+  font-size: 15px;
+}
+
+#more button[aria-pressed="true"] {
+  background: #f0d08a;
+}
+
+#more .again {
+  background: #f5e6c4;
+}
+
+#more .go {
+  background: var(--rust);
+  box-shadow: none;
+}
+
+/* Empty state when no scene is close enough */
+#none {
+  position: absolute;
+  left: 50%;
+  top: 13%;
+  translate: -50% 0;
+  width: min(520px, calc(100% - 40px));
+  text-align: center;
+  background: var(--page);
+  padding: 28px 32px;
+  border-radius: 20px 28px 18px 30px / 28px 18px 30px 20px;
+  box-shadow: inset 0 0 0 1.5px #b98d52, 0 16px 40px #3a1c0c40;
+  transition: opacity .5s, visibility .5s;
+}
+
+#none h2 {
+  margin: 0;
+  font: 700 33px/1.12 var(--serif);
+  text-wrap: balance;
+}
+
+#none p {
+  margin: 12px 0 20px;
+  line-height: 1.6;
+  text-wrap: balance;
+}
+
+/* Preview scrubber bar (hidden in live mode) */
+#bar {
+  position: fixed;
+  inset: auto 0 0 0;
+  height: var(--bar);
+  display: flex;
+  gap: 14px;
+  align-items: center;
+  padding: 0 16px;
+  background: #2b211c;
+  color: #f3e6d2;
+  font-size: 14px;
+  z-index: 3;
+}
+
+body.bare #bar {
+  display: none;
+}
+
+#bar button,
+#bar select {
+  background: #43352d;
+  border: 0;
+  border-radius: 7px;
+  padding: 8px 12px;
+  min-height: 36px;
+}
+
+#bar button:hover {
+  background: #564438;
+}
+
+#bar :focus-visible {
+  outline-color: #ffc46b;
+}
+
+#play {
+  width: 78px;
+  font-weight: 700;
+}
+
+.track {
+  position: relative;
+  flex: 1;
+  min-width: 120px;
+  padding-top: 15px;
+}
+
+.track input {
+  width: 100%;
+  margin: 0;
+  display: block;
+  accent-color: #f0a94a;
+  height: 18px;
+}
+
+.track ol {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  position: absolute;
+  inset: 0 8px auto;
+  height: 15px;
+}
+
+.track li {
+  position: absolute;
+}
+
+#bar .track li button {
+  all: unset;
+  cursor: pointer;
+  font-size: 12.5px;
+  line-height: 15px;
+  color: #d9c3a5;
+  white-space: nowrap;
+}
+
+#bar .track li[aria-current="true"] button {
+  color: #ffc46b;
+  font-weight: 700;
+}
+
+#bar .track li button:focus-visible {
+  outline: 2px solid #ffc46b;
+}
+
+#bar label {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  white-space: nowrap;
+}
+
+#show {
+  position: fixed;
+  right: 12px;
+  bottom: 12px;
+  z-index: 3;
+  border: 0;
+  border-radius: 8px;
+  background: #2b211c;
+  color: #f3e6d2;
+  padding: 9px 14px;
+  font-size: 14px;
+  display: none;
+}
+
+body.bare #show {
+  display: block;
+}
+
+@media (max-width: 820px) {
+  #bar {
+    flex-wrap: wrap;
+    gap: 6px 10px;
+    padding: 8px 10px;
+    align-content: center;
+  }
+
+  .track {
+    order: -1;
+    flex: 1 0 100%;
+  }
+
+  #bar label span {
+    display: none;
+  }
+
+  #play {
+    width: 70px;
+  }
+
+  #say {
+    bottom: 14px;
+    padding: 9px 18px 10px;
+  }
+
+  #say b {
+    font-size: 21px;
+  }
+
+  #say span {
+    font-size: 13.5px;
+  }
+
+  .track li:first-child,
+  .track li.tight {
+    display: none;
+  }
+
+  #bar button,
+  #bar select {
+    padding: 8px 9px;
+    font-size: 13px;
+  }
+
+  #bar #play {
+    width: 62px;
+  }
+
+  #bar select {
+    max-width: 104px;
+  }
+
+  #book {
+    display: block;
+    overflow: auto;
+    mask-image: linear-gradient(#000 calc(100% - 34px), #0000);
+  }
+
+  #book > div {
+    overflow: visible;
+  }
+
+  #book .l {
+    padding: 30px 26px 6px 34px;
+  }
+
+  #book .r {
+    padding: 14px 26px 30px 34px;
+  }
+
+  #book .r .text {
+    height: auto;
+    padding: 0;
+    mask: none;
+  }
+
+  .yours {
+    display: none;
+  }
+
+  #book.example .yours {
+    display: block;
+  }
+
+  #more {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    justify-content: flex-start;
+    padding-bottom: 8px;
+  }
+
+  #more .go {
+    order: -1;
+  }
+
+  #more button {
+    white-space: nowrap;
+    flex: none;
+    max-width: 60vw;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+}
+
+#book.example .yours {
+  border: 0;
+  background: #f5e0b8;
+  border-radius: 10px 14px 9px 13px;
+  padding: 12px 15px;
+  color: var(--ink);
+}
+
+#book.example .yours b {
+  color: var(--rust);
+  font-weight: 700;
+}
