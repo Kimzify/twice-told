@@ -1,0 +1,162 @@
+{
+  "stories": [
+    {
+      "name": "A rainy day",
+      "story": "It was pouring outside and we were dry, with a fire and food. I didn't want to be anywhere else in the world.",
+      "seconds": 8.3,
+      "books": [
+        "Adventures of Huckleberry Finn",
+        "Three Men in a Boat",
+        "Frankenstein",
+        "My Ántonia",
+        "Adventures of Huckleberry Finn",
+        "Three Men in a Boat",
+        "My Ántonia",
+        "Jane Eyre",
+        "The Death of Ivan Ilyitch",
+        "Great Expectations",
+        "Wuthering Heights",
+        "Jane Eyre",
+        "Tess of the d'Urbervilles",
+        "Jane Eyre",
+        "Tess of the d'Urbervilles",
+        "Adventures of Huckleberry Finn",
+        "Tess of the d'Urbervilles",
+        "Three Men in a Boat",
+        "Jude the Obscure",
+        "The Mill on the Floss"
+      ],
+      "results": [
+        {
+          "title": "Adventures of Huckleberry Finn",
+          "author": "Mark Twain",
+          "place": "CHAPTER IX.",
+          "grade": 3,
+          "reason": "Sheltered inside a dry cavern with a fire and hot food while a furious rainstorm rages outside, Huck wants to be nowhere else.",
+          "text": "We spread the blankets inside for a carpet, and eat our dinner in there. We put all the other things handy at the back of the cavern. Pretty soon it darkened up, and begun to thunder and lighten; so the birds was right about it. Directly it begun to rain, and it rained like all fury, too, and I never see the wind blow so. It was one of these regular summer storms. It would get so dark that it looked all blue-black outside, and lovely; and the rain would thrash along by so thick that the trees off a little ways looked dim and spider-webby; and here would come a blast of wind that would bend the trees down and turn up the pale underside of the leaves; and then a perfect ripper of a gust would follow along and set the branches to tossing their arms as if they was just wild;",
+          "before": true,
+          "after": true
+        },
+        {
+          "title": "Three Men in a Boat",
+          "author": "Jerome K. Jerome",
+          "place": "CHAPTER XIX.",
+          "grade": 2,
+          "reason": "The characters enjoy a warm, satisfying meal together inside while watching the cold, steady rain pour down on the street outside.",
+          "text": "We pegged and quaffed away in silence for a while, until the time came when, instead of sitting bolt upright, and grasping the knife and fork firmly, we leant back in our chairs and worked slowly and carelessly—when we stretched out our legs beneath the table, let our napkins fall, unheeded, to the floor, and found time to more critically examine the smoky ceiling than we had hitherto been able to do—when we rested our glasses at arm’s-length upon the table, and felt good, and thoughtful, and forgiving.\n\nThen Harris, who was sitting next the window, drew aside the curtain and looked out upon the street.\n\nIt glistened darkly in the wet, the dim lamps flickered with each gust, the rain splashed steadily into the puddles and trickled down the water-spouts into the running gutters.",
+          "before": true,
+          "after": true
+        },
+        {
+          "title": "Tess of the d'Urbervilles",
+          "author": "Thomas Hardy",
+          "place": "Phase the Seventh: Fulfilment, LVIII",
+          "grade": 2,
+          "reason": "Sheltered from the wet, gloomy weather outside with warm food and tea, they feel completely peaceful and unwilling to leave.",
+          "text": "They were indisposed to stir abroad, and the day passed, and the night following, and the next, and next; till, almost without their being aware, five days had slipped by in absolute seclusion, not a sight or sound of a human being disturbing their peacefulness, such as it was. The changes of the weather were their only events, the birds of the New Forest their only company. By tacit consent they hardly once spoke of any incident of the past subsequent to their wedding-day. The gloomy intervening time seemed to sink into chaos, over which the present and prior times closed as if it never had been. Whenever he suggested that they should leave their shelter, and go forwards towards Southampton or London, she showed a strange unwillingness to move.\n\n“Why should we put an end to all that’s sweet and lovely!” she deprecated. “What must come will come.” And, looking through the shutter-chink: “All is trouble outside there; inside here content.”",
+          "before": true,
+          "after": true
+        }
+      ]
+    },
+    {
+      "name": "Feeling lost",
+      "story": "Lately I'm just drifting through my days with no plan, the way I did as a little kid. I told a friend and she simply held my hand.",
+      "seconds": 9.2,
+      "books": [
+        "The Awakening",
+        "David Copperfield",
+        "My Ántonia",
+        "The Mill on the Floss",
+        "Adventures of Huckleberry Finn",
+        "David Copperfield",
+        "Sons and Lovers",
+        "Oblomov",
+        "A Portrait of the Artist as a Young Man",
+        "Great Expectations",
+        "Great Expectations",
+        "The House of the Seven Gables",
+        "Little Women",
+        "David Copperfield",
+        "David Copperfield",
+        "Jane Eyre",
+        "Oblomov",
+        "Great Expectations",
+        "David Copperfield",
+        "The House of the Seven Gables"
+      ],
+      "results": [
+        {
+          "title": "The Awakening",
+          "author": "Kate Chopin",
+          "place": "VII",
+          "grade": 3,
+          "reason": "The character confides feeling like an aimless child wandering without direction, and her friend responds with warm, silent hand-holding comfort.",
+          "text": "“First of all, the sight of the water stretching so far away, those motionless sails against the blue sky, made a delicious picture that I just wanted to sit and look at. The hot wind beating in my face made me think—without any connection that I can trace of a summer day in Kentucky, of a meadow that seemed as big as the ocean to the very little girl walking through the grass, which was higher than her waist. She threw out her arms as if swimming when she walked, beating the tall grass as one strikes out in the water. Oh, I see the connection now!”\n\n“Where were you going that day in Kentucky, walking through the grass?”\n\n“I don’t remember now. I was just walking diagonally across a big field. My sun-bonnet obstructed the view. I could see only the stretch of green before me, and I felt as if I must walk on forever, without coming to the end of it.",
+          "before": true,
+          "after": true
+        },
+        {
+          "title": "David Copperfield",
+          "author": "Charles Dickens",
+          "place": "CHAPTER 39. WICKFIELD AND HEEP",
+          "grade": 2,
+          "reason": "The narrator shares their lack of direction and aimlessness with a dear friend, finding solace when she offers her hand.",
+          "text": "‘I don’t know how it is, Agnes; I seem to want some faculty of mind that I ought to have. You were so much in the habit of thinking for me, in the happy old days here, and I came so naturally to you for counsel and support, that I really think I have missed acquiring it.’\n\n‘And what is it?’ said Agnes, cheerfully.\n\n‘I don’t know what to call it,’ I replied. ‘I think I am earnest and persevering?’\n\n‘I am sure of it,’ said Agnes.",
+          "before": true,
+          "after": true
+        },
+        {
+          "title": "Little Women",
+          "author": "Louisa May Alcott",
+          "place": "PART 1, CHAPTER EIGHTEEN: DARK DAYS",
+          "grade": 2,
+          "reason": "A friend silently takes and holds the protagonist's hand in comfort, though the context is acute grief rather than aimless drifting.",
+          "text": "As the tears streamed fast down poor Jo’s cheeks, she stretched out her hand in a helpless sort of way, as if groping in the dark, and Laurie took it in his, whispering as well as he could with a lump in his throat, “I’m here. Hold on to me, Jo, dear!”\n\nShe could not speak, but she did ‘hold on’, and the warm grasp of the friendly human hand comforted her sore heart, and seemed to lead her nearer to the Divine arm which alone could uphold her in her trouble.\n\nLaurie longed to say something tender and comfortable, but no fitting words came to him, so he stood silent, gently stroking her bent head as her mother used to do. It was the best thing he could have done, far more soothing than the most eloquent words, for Jo felt the unspoken sympathy, and in the silence learned the sweet solace which affection administers to sorrow.",
+          "before": true,
+          "after": true
+        }
+      ]
+    },
+    {
+      "name": "A last night",
+      "story": "The last night with my mum, my sister and I just listened to her breathing and waited for it to stop.",
+      "seconds": 8.8,
+      "books": [
+        "Sons and Lovers",
+        "Sons and Lovers",
+        "Little Women",
+        "Sons and Lovers",
+        "Little Women",
+        "Sense and Sensibility",
+        "Sons and Lovers",
+        "Sons and Lovers",
+        "Sons and Lovers",
+        "Anna Karenina",
+        "Little Women",
+        "Little Women",
+        "Little Women",
+        "Anna Karenina",
+        "Jane Eyre",
+        "Sense and Sensibility",
+        "Jude the Obscure",
+        "My Ántonia",
+        "Sons and Lovers",
+        "Sense and Sensibility"
+      ],
+      "results": [
+        {
+          "title": "Sons and Lovers",
+          "author": "D. H. Lawrence",
+          "place": "PART TWO, CHAPTER XIV: THE RELEASE",
+          "grade": 3,
+          "reason": "Siblings sit together in the night, listening to their dying mother's harsh, irregular breathing as they agonizingly wait for the end.",
+          "text": "They lingered before the bedroom fire, feeling the night big and black and snowy outside, their two selves alone in the world. At last he went into the next room and went to bed.\n\nHe slept almost immediately, but kept waking every now and again. Then he went sound asleep. He started awake at Annie’s whispered, “Paul, Paul!” He saw his sister in her white nightdress, with her long plait of hair down her back, standing in the darkness.\n\n“Yes?” he whispered, sitting up.\n\n“Come and look at her.”\n\nHe slipped out of bed. A bud of gas was burning in the sick chamber. His mother lay with her cheek on her hand, curled up as she had gone to sleep. But her mouth had fallen open, and she breathed with great, hoarse breaths, like snoring, and there were long intervals between.\n\n“She’s going!” he whispered.\n\n“Yes,” said Annie.\n\n“How long has she been like it?”\n\n“I only just woke up.”",
+          "before": true,
+          "after": true
+        }
+      ]
+    }
+  ],
+  "none": "I finally beat that game I've been stuck on since March. Two people I only know online helped me with the last boss and we shouted so loud my flatmate came in."
+}

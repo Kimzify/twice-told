@@ -1,0 +1,152 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="robots" content="noindex, nofollow">
+  <script>
+    if (location.hash.length > 1) {
+      window.invite = location.hash.slice(1);
+      history.replaceState(null, '', location.pathname + location.search);
+    }
+    addEventListener('hashchange', () => location.reload());
+  </script>
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Twice Told: the watercolour library</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Amiri:ital,wght@0,400;0,700;1,400&family=Vazirmatn:wght@400;500;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="v-15d7e5fa93/css/base.css">
+  <link rel="stylesheet" href="v-15d7e5fa93/css/book.css">
+  <link rel="stylesheet" href="v-15d7e5fa93/css/share.css">
+  <link rel="stylesheet" href="v-15d7e5fa93/css/extras.css">
+  <script async src="https://cloud.umami.is/script.js" data-exclude-hash="true" data-website-id="55796738-1fc4-4bc3-bc0d-8bc85ea52462"></script>
+</head>
+<body data-server="https://twice-told.tail3f5524.ts.net https://twice-told-751284560145.europe-west4.run.app" data-live="true" data-scenes="23411" data-books="99" data-unit="books">
+  <main id="stage">
+    <canvas id="view" role="img" aria-label="A large painted library. Small friends made of reading things look for a story."></canvas>
+    <canvas id="edge" aria-hidden="true"></canvas>
+
+    <form class="card" id="ask">
+      <h1>Tell a story from your life</h1>
+      <div class="any">in your own language</div>
+      <div class="box">
+        <textarea id="story" aria-label="Your story" aria-describedby="count" dir="auto" placeholder="Pick one moment you remember well. What happened, and how did it feel?"></textarea>
+        <div class="tools">
+          <button type="button" id="mic" aria-pressed="false" aria-label="Speak" title="Speak instead of typing">
+          <svg viewBox="0 0 20 20" width="17" height="17" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round">
+            <rect x="7" y="2" width="6" height="10" rx="3"/>
+            <path d="M4 9.5a6 6 0 0 0 12 0M10 15.5V18"/>
+          </svg>
+          </button>
+          <select id="tongue" aria-label="The language you speak" hidden></select>
+          <span id="count"></span>
+          <button type="button" id="example">See an example</button>
+        </div>
+      </div>
+      <p id="hint" role="status"></p>
+      <button class="go">Find my scenes</button>
+      <div class="note"><p>This is a preview. Nothing you type is sent.</p>
+        <div class="keep">
+          <label id="private" hidden><input type="checkbox" id="choice"><span>Don’t keep mine</span></label>
+          <a id="privacy" href="privacy.html" target="_blank" rel="noopener" hidden>Privacy</a>
+        </div>
+      </div>
+    </form>
+
+    <div id="say" class="away" aria-live="polite"><b></b><span></span></div>
+
+    <article id="book" class="away">
+      <div class="l">
+        <h2></h2>
+        <p class="by"></p>
+        <p class="yours"><b>Your story</b><span dir="auto"></span></p>
+      </div>
+      <div class="r">
+        <div class="text" tabindex="0" aria-label="The scene"></div>
+      </div>
+    </article>
+
+    <canvas id="pen" aria-hidden="true"></canvas>
+
+    <div id="below">
+      <nav id="more" class="away" aria-label="Other scenes"></nav>
+      <div class="rate away" id="rate" data-ask="Does this scene fit your story?" hidden></div>
+    </div>
+
+    <section id="none" class="away">
+      <h2>No scene is close enough this time</h2>
+      <p>The friends read 20 scenes, and none of them truly lived this. You can add how it felt, or who was there, and they will look again.</p>
+      <button class="go" type="button">Tell it another way</button>
+      <div class="rate" data-ask="Was it right to show nothing?" hidden></div>
+    </section>
+
+    <button type="button" id="meet">Meet the friends</button>
+    <a id="maker" href="https://github.com/Kimzify" target="_blank" rel="noopener">
+      <svg viewBox="0 0 16 16" width="15" height="15" aria-hidden="true" fill="currentColor"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27s1.36.09 2 .27c1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.01 8.01 0 0 0 16 8c0-4.42-3.58-8-8-8"/></svg>
+      <span>made by Kimzify</span>
+    </a>
+  </main>
+
+  <dialog id="friends" aria-labelledby="friendsName">
+    <div class="cabinet">
+      <canvas class="wood" aria-hidden="true"></canvas>
+      <canvas class="alive" aria-hidden="true"></canvas>
+      <h2 id="friendsName">Meet the friends</h2>
+      <ul id="cast"></ul>
+      <div id="who" aria-live="polite"></div>
+      <button type="button" class="x" aria-label="Close" autofocus>&times;</button>
+    </div>
+  </dialog>
+
+  <dialog id="share" aria-labelledby="shareName">
+    <div class="in">
+      <div class="see"><canvas id="card" role="img"></canvas></div>
+      <div>
+        <h2 id="shareName">Share this scene</h2>
+        <p>A picture card, ready to post.</p>
+        <fieldset class="shapes" aria-label="Shape of the picture">
+          <label><input type="radio" name="shape" value="post" checked>Post<small>4:5</small></label>
+          <label><input type="radio" name="shape" value="story">Story<small>9:16</small></label>
+          <label><input type="radio" name="shape" value="wide">Wide<small>16:9</small></label>
+        </fieldset>
+        <label class="row"><input type="checkbox" id="mine">Put my own story on the card</label>
+        <button type="button" class="plain" id="line">Choose another line</button>
+        <div class="acts">
+          <button type="button" class="go" id="send">Share</button>
+          <button type="button" class="plain" id="keep">Save picture</button>
+          <button type="button" class="plain" id="post">Post on X</button>
+        </div>
+        <p id="said" role="status"></p>
+      </div>
+    </div>
+    <button type="button" class="x" aria-label="Close">&times;</button>
+  </dialog>
+
+  <div id="bar">
+    <button id="play" type="button">Play</button>
+    <div class="track">
+      <ol></ol>
+      <input id="time" type="range" min="0" max="1000" value="0" aria-label="Moment in the animation">
+    </div>
+    <label>
+      <span>Ending</span>
+      <select id="ending" aria-label="Ending">
+        <option value="found">Found</option>
+        <option value="slow">Slow answer</option>
+        <option value="none">Nothing fits</option>
+      </select>
+    </label>
+    <label>
+      <span>Speed</span>
+      <select id="speed" aria-label="Speed">
+        <option value=".5">Half</option>
+        <option value="1" selected>Normal</option>
+        <option value="2">Double</option>
+      </select>
+    </label>
+    <button id="hide" type="button">Hide bar</button>
+  </div>
+  <button id="show" type="button">Show bar</button>
+
+  <script type="module" src="v-15d7e5fa93/js/main.js"></script>
+</body>
+</html>
