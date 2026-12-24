@@ -11,15 +11,15 @@ button,
 @media (hover: hover) {
   .go:hover,
   .plain:hover,
-  #more button:hover,
+  #back:hover,
   #meet:hover,
   .thumb:hover,
+  #give:hover,
   .shapes label:hover {
     translate: 0 -2px;
   }
 
-  .go:hover,
-  #more .go:hover {
+  .go:hover {
     background: #85331e;
     box-shadow: 0 7px 16px #6b2a1752;
   }
@@ -32,9 +32,10 @@ button,
     background: #85331e;
   }
 
-  #more button:not(.go):hover {
+  #back:hover,
+  #give:hover,
+  #more button:not([aria-disabled="true"], [aria-current="true"]):hover {
     background: #fae3ae;
-    box-shadow: inset 0 0 0 1.5px #a8752f, 0 10px 20px #3a1c0c47;
   }
 
   #tongue:hover {
@@ -58,9 +59,10 @@ button,
 .go:active,
 #mic:active,
 .plain:active,
-#more button:active,
+#back:active,
 #meet:active,
-.thumb:active {
+.thumb:active,
+#give:active {
   translate: 0 1px;
   box-shadow: none;
 }
@@ -255,55 +257,21 @@ button,
 
 /* Thumbs up and down */
 .rate {
-  margin: 14px 0 0;
-  font-size: 14.5px;
+  font-size: 15px;
 }
 
 .rate[hidden] {
-  display: none;
+  display: none !important;
 }
 
-/* Under the book, away from everything that is written in it */
-#rate:not([hidden]) {
+.thumbs {
   display: flex;
-  flex-wrap: wrap;
-  justify-content: center;
-  align-items: center;
-  gap: 2px 14px;
-  margin: 0;
-  padding: 5px 9px 5px 18px;
-  border-radius: 15px 19px 14px 20px;
-  background: #fdf5e0f2;
-  box-shadow: inset 0 0 0 1.5px #c9a066, 0 6px 16px #3a1c0c38;
-  transition: opacity .4s, visibility .4s;
-}
-
-#rate small {
-  margin: 0;
-  padding-inline-end: 9px;
-}
-
-#rate div {
-  flex-wrap: nowrap;
-}
-
-.rate div {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px 8px;
+  gap: 8px;
   align-items: center;
 }
 
-.rate span {
+.label {
   margin-inline-end: 4px;
-}
-
-.rate small {
-  display: block;
-  margin-top: 5px;
-  font-size: 12.5px;
-  line-height: 1.45;
-  color: var(--soft);
 }
 
 .thumb {
@@ -343,12 +311,37 @@ button,
   fill-opacity: .25;
 }
 
+#rate {
+  display: contents;
+}
+
 #none .rate {
   margin-top: 20px;
 }
 
-#none .rate div {
+#none .thumbs {
   justify-content: center;
+}
+
+/* Phones: there is no room for the question, but a screen reader still says it. */
+@media (max-width: 520px) {
+  #rate .label {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+}
+
+@media (max-width: 349px) {
+  #give {
+    padding: 0 10px;
+  }
+
+  #give span {
+    display: none;
+  }
 }
 
 /* Who made this: only on the first page, and quiet */
@@ -376,16 +369,6 @@ button,
 }
 
 @media (max-width: 820px) {
-  #rate:not([hidden]) {
-    margin-inline: 12px;
-    padding: 4px 14px 7px;
-    text-align: center;
-  }
-
-  #rate small {
-    padding: 0;
-  }
-
   #meet {
     display: none;
     top: auto;

@@ -43,6 +43,32 @@
     a {
       color: #9c3f27;
     }
+
+    #saved {
+      margin-bottom: 14px;
+      padding: 14px 18px 16px;
+      border-radius: 12px;
+      background: #fdf5e0;
+    }
+
+    #saved p {
+      margin: 0;
+    }
+
+    button {
+      margin-top: 10px;
+      padding: 10px 18px;
+      border: 0;
+      border-radius: 10px;
+      background: #9c3f27;
+      color: #fdf5e0;
+      font: inherit;
+      cursor: pointer;
+    }
+
+    button:disabled {
+      opacity: 0.6;
+    }
   </style>
 </head>
 <body>
@@ -58,22 +84,76 @@
     <p>Please leave out full names, addresses and other things that show who somebody is.</p>
 
     <h2>What I keep</h2>
-    <p>The line under the search button says if your story is kept, and the tick box below it changes that. For most visitors, nothing is kept unless they tick “Keep mine”.</p>
-    <p>A kept story is saved with the time, the scenes you got and your thumbs up or down. I read these stories to make the search better. They are deleted after about 6 months. Your name, email or internet address is never saved with them.</p>
+    <p>Nothing, unless you allow it. Your story is only saved if you tick “Save my story” before you search. The search works the same either way.</p>
+    <p>If you tick it, that also covers sensitive details in it, such as health or beliefs. A saved story is saved with the time, the scenes you got and your thumbs up or down. I read these stories to make the search better. They are deleted after about 6 months. Your name, email or internet address is never saved with them.</p>
 
     <h2>Other things</h2>
     <ul>
       <li><b>Searches for each day:</b> to share them fairly, the server counts them by internet address. It holds this only in memory, in a form that can’t be read back, and forgets it the next day or earlier.</li>
-      <li><b>Visits:</b> <a href="https://umami.is/privacy">Umami</a> counts visits and clicks for me, without cookies. It never gets a word of your story.</li>
+      <li><b>Visits:</b> <a href="https://umami.is/privacy">Umami</a> counts visits and clicks for me, without cookies. It also counts thumbs up and down. It never gets a word of your story.</li>
       <li><b>The page itself:</b> it comes from GitHub, and its letters come from Google Fonts. Like every website, they can see your internet address.</li>
       <li><b>Speaking:</b> the microphone uses your browser’s own service. Your browser may send your voice to the company that makes it.</li>
-      <li><b>In your browser:</b> for some visitors, the page keeps a random number to know them next time. It is never saved with a story.</li>
+      <li><b>In your browser:</b> for some visitors, the page keeps a random number to know them next time. It is never saved with a story. If you save a story, the page also keeps the number of that story here, so that you can delete it. It does not keep the story itself.</li>
     </ul>
 
     <h2>Change your mind</h2>
-    <p>You can ask me to show or delete a story you let me keep: <a href="mailto:kimzzify@gmail.com">kimzzify@gmail.com</a>. Tell me about when you wrote it and what it was about, because I can’t see who wrote which story. In the European Union you can also complain to your country’s data protection authority.</p>
+    <p>You can delete the stories you saved in this browser at any time:</p>
+    <div id="saved">
+      <p role="status">This needs JavaScript.</p>
+      <button type="button" hidden>Delete my saved stories</button>
+    </div>
+    <p>If you used another browser, or cleared this one, you can ask me to show or delete a story: <a href="mailto:kimzzify@gmail.com">kimzzify@gmail.com</a>. Tell me about when you wrote it and what it was about, because I can’t see who wrote which story. In the European Union you can also complain to your country’s data protection authority.</p>
 
     <p><a href="./">Back to the library</a></p>
   </main>
+  <script>
+    // The numbers of the saved stories, kept by js/ui/server.js. Each one also says which server has the story.
+    const KEY = 'twice-told stories';
+    const HALF_YEAR = 180 * 86400000; // after this the server deletes them itself
+    const line = document.querySelector('#saved p');
+    const button = document.querySelector('#saved button');
+
+    function read() {
+      try {
+        return JSON.parse(localStorage.getItem(KEY) || '[]').filter(s => Date.now() - s.time < HALF_YEAR);
+      } catch {
+        return [];
+      }
+    }
+
+    function show(message) {
+      const many = read().length;
+      line.textContent = message || (many === 1 ? '1 saved story.' : `${many || 'No'} saved stories.`);
+      button.hidden = !many;
+      button.textContent = many === 1 ? 'Delete my saved story' : 'Delete my saved stories';
+    }
+
+    async function forget({ id, server }) {
+      try {
+        const reply = await fetch(`${server}/api/forget`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ id }),
+        });
+        return reply.ok;
+      } catch {
+        return false;
+      }
+    }
+
+    button.onclick = async () => {
+      button.disabled = true;
+      line.textContent = 'Deleting…';
+      let failed = 0;
+      for (const story of read()) {
+        if (await forget(story)) localStorage.setItem(KEY, JSON.stringify(read().filter(s => s.id !== story.id)));
+        else failed += 1;
+      }
+      button.disabled = false;
+      show(failed ? `${failed === 1 ? '1 story' : `${failed} stories`} could not be deleted. Please try again later.` : 'Deleted.');
+    };
+
+    addEventListener('pageshow', () => show());
+  </script>
 </body>
 </html>

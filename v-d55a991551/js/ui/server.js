@@ -8,6 +8,7 @@
 
 const PASS = 'twice-told pass';
 const CODE = 'twice-told invite';
+const STORIES = 'twice-told stories'; // privacy.html reads this too
 
 // Without an address, the server that gave us this page is the one to ask.
 const servers = () => (document.body.dataset.server || '').split(' ');
@@ -51,6 +52,17 @@ export async function send(path, body) {
     asking = null; // this server is gone: look for one again next time
     throw e;
   }
+}
+
+// The number of a saved story, never its words. With it, the person can delete the story on the privacy page.
+export function remember(id) {
+  let stories = [];
+  try {
+    stories = JSON.parse(kept.get(STORIES) || '[]');
+  } catch {
+    // Broken: start again.
+  }
+  kept.set(STORIES, JSON.stringify([...stories, { id, server: here, time: Date.now() }]));
 }
 
 function findInvite() {

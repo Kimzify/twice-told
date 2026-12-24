@@ -58,11 +58,14 @@ export function home() {
 }
 
 export function bookRectFor(w, h, narrow) {
-  if (narrow) return { w: w * 0.95, h: h * 0.74, x: w * 0.025, y: h * 0.03 };
+  // Above the book: the way back. Below it: the bar.
+  if (narrow) return { w: w * 0.95, h: Math.min(h * 0.76, h - 148), x: w * 0.025, y: 50 };
+  const top = 62;
+  const room = top + 92;
   const bw = Math.min(w * 0.86, 1120, h * 1.3);
-  const R = { w: bw, h: Math.min(bw * 0.62, h * 0.74) };
+  const R = { w: bw, h: Math.min(bw * 0.62, h * 0.74, h - room) };
   R.x = (w - R.w) / 2;
-  R.y = (h - R.h - 108) / 2; // below the book: the other scenes, and the question with the thumbs
+  R.y = top + Math.max(0, (h - R.h - room) / 2);
   return R;
 }
 
@@ -83,7 +86,10 @@ export function layout() {
     width: R.w + 'px',
     height: R.h - (state.view.narrow ? 34 : 8) + 'px',
   });
-  $('#below').style.top = R.y + R.h + (state.view.narrow ? 14 : 18) + 'px';
+  $('#below').classList.toggle('roomy', !state.view.narrow && R.w >= 740);
+  $('#below').style.setProperty('--book', R.w + 'px');
+  $('#below').style.top = R.y + R.h + (state.view.narrow ? 12 : 16) + 'px';
+  Object.assign($('#above').style, { left: R.x + 'px', width: R.w + 'px', top: R.y - (state.view.narrow ? 42 : 48) + 'px' });
   paintBig(state.view.narrow ? R.w * 2 : R.w, R.h, state.dpr);
 
   // Paper shows around the painting, as if the paint stopped there.

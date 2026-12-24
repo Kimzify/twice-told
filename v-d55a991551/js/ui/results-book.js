@@ -59,7 +59,15 @@ export function away(selector, hide) {
 }
 
 export function mark() {
-  [...$('#more').children].forEach((b, i) => b.className || b.setAttribute('aria-pressed', i === state.shown));
+  const { results } = currentStory();
+  $('#more').hidden = results.length < 2;
+  $('#place').textContent = `${state.shown + 1} of ${results.length}`;
+  for (const [id, name, i] of [['#prev', 'Previous', state.shown - 1], ['#next', 'Next', state.shown + 1]]) {
+    // Not "disabled": then the keyboard would lose its place at the last scene.
+    $(id).setAttribute('aria-disabled', !results[i]);
+    $(id).setAttribute('aria-label', results[i] ? `${name} scene: ${results[i].title}` : `${name} scene`);
+  }
+  [...$('#titles').children].forEach((tab, i) => tab.setAttribute('aria-current', i === state.shown));
 }
 
 // Quill writes the title first, and after a dip in the ink the author.
@@ -105,11 +113,13 @@ export function sync() {
   away('#book', !open);
   if (open) $('#book').style.opacity = state.flip < 0.62 ? 0 : '';
   else $('#book').style.opacity = '';
-  away('#more', !(open && state.T > state.K.S7 + 0.6));
+  const ready = open && state.T > state.K.S7 + 0.6;
+  away('#above', !ready);
+  away('#below', !ready);
+  away('#meet', open);
   away('#none', !(state.K.none && state.T > state.K.S4 + 3.6));
 
   if (open) writeTitle(written(state.T));
-  away('#rate', !(open && written(state.T) >= 1)); // the question comes when the page is written
   if (document.activeElement !== $('#time') || state.playing) {
     $('#time').value = (state.T / state.K.END) * 1000;
   }
@@ -198,27 +208,32 @@ export function fill({ onOpenShare, onHome, isReducedMotion = () => false }) {
   $('#story').value = state.own || askedStory();
   hint();
   measure();
-  turnTo(0, true, isReducedMotion());
-  $('#more').replaceChildren(
+  const open = i => {
+    if (!currentStory().results[i] || i === state.shown) return;
+    click('other scene', { number: i + 1 });
+    turnTo(i, false, isReducedMotion());
+  };
+  // A large screen shows the names of the books, a small one the arrows (book.css).
+  $('#titles').replaceChildren(
     ...currentStory().results.map((r, i) => {
-      const b = createElement('button', r.title);
-      b.type = 'button';
-      b.onclick = () => {
-        if (i !== state.shown) click('other scene', { number: i + 1 });
-        turnTo(i, false, isReducedMotion());
-      };
-      return b;
-    }),
-    ...[...(state.own ? [] : [['Share', 'go', onOpenShare]]), ['Tell another story', 'again', onHome]].map(([name, cls, act]) => {
-      const b = createElement('button', name, cls);
-      b.type = 'button';
-      b.onclick = () => {
-        if (cls === 'go') click('share');
-        else click('another story', { from: 'book' });
-        act();
-      };
-      return b;
+      const tab = createElement('button', r.title.split(/[;:] /)[0]); // without a long second title
+      tab.type = 'button';
+      tab.title = r.title;
+      tab.onclick = () => open(i);
+      return tab;
     }),
   );
+  $('#prev').onclick = () => open(state.shown - 1);
+  $('#next').onclick = () => open(state.shown + 1);
+  turnTo(0, true, isReducedMotion());
+  $('#give').hidden = Boolean(state.own);
+  $('#give').onclick = () => {
+    click('share');
+    onOpenShare();
+  };
+  $('#back').onclick = () => {
+    click('another story', { from: 'book' });
+    onHome();
+  };
   mark();
 }
