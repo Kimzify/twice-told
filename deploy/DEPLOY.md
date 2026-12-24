@@ -34,7 +34,9 @@ deploy/setup.sh
 
 4. Optional, for visitor statistics: make a free account on [Umami Cloud](https://cloud.umami.is), add a website, and write its Website ID in `site.env`.
 
-5. In the Google Cloud console, under Billing → Budgets & alerts, make a budget. Choose one with a spend cap if it can be chosen for Gemini.
+5. Optional, to be found on Google: search engines may show the page when `TWICE_TOLD_OPEN=1`, and are told to stay away otherwise. To tell Google about it, open [Search Console](https://search.google.com/search-console), add the address of the page as a "URL prefix", choose "HTML tag", and write the code in `site.env` as `GOOGLE_SITE_VERIFICATION`. Run `deploy/page.sh`, press Verify, then hand in `sitemap.xml` and ask for indexing.
+
+6. In the Google Cloud console, under Billing → Budgets & alerts, make a budget. Choose one with a spend cap if it can be chosen for Gemini.
 
 ## Every new version
 
@@ -65,7 +67,7 @@ At the end it shows the invite link. To take away every invite, write another `T
 | Is the story kept? | Only after a tick at "Keep mine" | Yes, unless they tick "Don't keep mine" |
 | Who answers | Only Google's server | Your own computer first, when it is on |
 
-Before opening it: make the budget from step 5 above. The privacy page sends people to the GitHub profile, or to an email address if you write one in `TWICE_TOLD_CONTACT`. Everybody can see that address.
+Before opening it: make the budget from step 6 above. The privacy page sends people to the GitHub profile, or to an email address if you write one in `TWICE_TOLD_CONTACT`. Everybody can see that address.
 
 ## Search on your own computer
 

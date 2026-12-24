@@ -13,13 +13,19 @@ that still have the last page.
 """
 
 import hashlib
+import json
+import os
 import re
 import shutil
 import sys
+from html import escape
 from pathlib import Path
 
 from twice_told.pack import SKIP
-from twice_told.web import APP, PAGE, PRIVACY, connect, library, with_contact
+from twice_told.web import APP, OPEN, PAGE, PAGE_URL, PRIVACY, connect, library, with_contact
+
+GOOGLE = os.environ.get("GOOGLE_SITE_VERIFICATION", "")  # shows Google Search Console that the page is ours
+HIDE = '<meta name="robots" content="noindex, nofollow">'
 
 # The invite is in the part of the address after #, which browsers never send to a server. It is taken out
 # of the address before anything else runs, so the statistics and a shared screen don't show it. When
@@ -31,6 +37,10 @@ TAKE_INVITE = """<script>
     }
     addEventListener('hashchange', () => location.reload());
   </script>"""
+
+SITEMAP = """<?xml version="1.0" encoding="UTF-8"?>
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"><url><loc>{address}</loc></url></urlset>
+"""
 
 README = """# The page of Twice Told
 
@@ -48,13 +58,42 @@ def version(app: Path) -> str:
     return f"v-{seal.hexdigest()[:10]}"
 
 
+def introduce(html: str, books: int) -> str:
+    """What search engines and messengers show about the page. While the site is only for invited people, they must stay away."""
+    if not (OPEN and PAGE_URL):
+        return HIDE
+    title = re.search(r"<title>(.*?)</title>", html).group(1)
+    about = f"Write a true story from your life, in any language, and read the scenes from {books} classic books where somebody lives through something similar. Free, without an account."
+    picture = f"{PAGE_URL}assets/preview.jpg"
+    facts = {
+        "@context": "https://schema.org", "@type": "WebApplication", "name": "Twice Told", "url": PAGE_URL,
+        "description": about, "image": picture, "applicationCategory": "EntertainmentApplication",
+        "operatingSystem": "Any", "isAccessibleForFree": True, "offers": {"@type": "Offer", "price": 0, "priceCurrency": "EUR"},
+    }  # fmt: skip
+    tags = {
+        "og:type": "website", "og:site_name": "Twice Told", "og:url": PAGE_URL, "og:title": title, "og:description": about,
+        "og:image": picture, "og:image:width": "1280", "og:image:height": "672",
+        "og:image:alt": "A painted library where eight small characters wait next to a box to write a story in",
+    }  # fmt: skip
+    lines = [
+        f'<meta name="description" content="{about}">',
+        f'<link rel="canonical" href="{escape(PAGE_URL)}">',
+        *(f'<meta property="{name}" content="{escape(text)}">' for name, text in tags.items()),
+        '<meta name="twitter:card" content="summary_large_image">',
+        f'<script type="application/ld+json">{json.dumps(facts)}</script>',
+    ]
+    if GOOGLE:
+        lines.append(f'<meta name="google-site-verification" content="{escape(GOOGLE)}">')
+    return "\n  ".join(lines)
+
+
 def published(html: str, folder: str, server: str, scenes: int, books: int) -> str:
     """The page for another address: where the server is, and where the code is."""
     html = connect(html, scenes, books)
     html = html.replace("<body ", f'<body data-server="{server}" ', 1)
     html = html.replace("data-website-id=", 'data-exclude-hash="true" data-website-id=', 1)
     html = re.sub(r'(href|src)="(css|js)/', rf'\1="{folder}/\2/', html)
-    first = f'<meta charset="utf-8">\n  <meta name="robots" content="noindex, nofollow">\n  {TAKE_INVITE}'
+    first = f'<meta charset="utf-8">\n  {introduce(html, books)}\n  {TAKE_INVITE}'
     return html.replace('<meta charset="utf-8">', first, 1)
 
 
@@ -74,6 +113,10 @@ def build(app: Path, out: Path, server: str, size: tuple[int, int]) -> str:
     before.write_text(published(html, folder, server, *size), encoding="utf-8")
     private = (app / PRIVACY.name).read_text(encoding="utf-8")
     (out / PRIVACY.name).write_text(with_contact(private), encoding="utf-8")
+    sitemap = out / "sitemap.xml"  # one address, for Google Search Console
+    sitemap.unlink(missing_ok=True)
+    if OPEN and PAGE_URL:
+        sitemap.write_text(SITEMAP.format(address=escape(PAGE_URL)), encoding="utf-8")
     (out / "README.md").write_text(README, encoding="utf-8")
     (out / ".nojekyll").touch()  # GitHub must hand out the files as they are
     return folder

@@ -1,9 +1,12 @@
+import json
+
 import pytest
 
 from twice_told import pages, web
 
 HTML = """<html><head>
   <meta charset="utf-8">
+  <title>Twice Told: a test</title>
   <link rel="stylesheet" href="css/base.css">
 </head><body><p>the <body> of</p>
 <script type="module" src="js/main.js"></script></body></html>"""
@@ -11,7 +14,8 @@ SERVER = "https://server.example"
 
 
 @pytest.fixture
-def app(tmp_path):
+def app(tmp_path, monkeypatch):
+    monkeypatch.setattr(pages, "OPEN", False)
     files = {"index.html": HTML, "privacy.html": "ask: {contact}", "css/base.css": "a", "js/main.js": "b", "assets/mori.webp": "c", "data/examples.json": "[]"}
     for name, text in files.items():
         file = tmp_path / "app" / name
@@ -36,6 +40,27 @@ def test_the_page_knows_its_server_and_its_files(app):
         assert f'"{link}"' in html and (out / link).exists()
     assert (out / "assets/mori.webp").exists() and (out / "data/examples.json").exists()
     assert not list(out.rglob(".DS_Store"))
+
+
+def test_search_engines_find_the_page_only_when_it_is_open(app, monkeypatch):
+    out = app.parent / "out"
+    monkeypatch.setattr(pages, "PAGE_URL", "https://somebody.example/library/")
+    monkeypatch.setattr(pages, "GOOGLE", "abc123")
+    monkeypatch.setattr(pages, "OPEN", True)
+    build(app)
+    html = (out / "index.html").read_text()
+    assert "noindex" not in html and "100 classic books" in html
+    assert '<link rel="canonical" href="https://somebody.example/library/">' in html
+    assert '<meta property="og:title" content="Twice Told: a test">' in html
+    assert 'google-site-verification" content="abc123"' in html
+    facts = json.loads(html.split('ld+json">')[1].split("</script>")[0])
+    assert facts["image"] == "https://somebody.example/library/assets/preview.jpg"
+    assert "<loc>https://somebody.example/library/</loc>" in (out / "sitemap.xml").read_text()
+
+    monkeypatch.setattr(pages, "OPEN", False)
+    build(app)
+    html = (out / "index.html").read_text()
+    assert "noindex" in html and "canonical" not in html and not (out / "sitemap.xml").exists()
 
 
 def test_the_privacy_page_is_published_too(app, monkeypatch):
