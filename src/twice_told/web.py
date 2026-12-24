@@ -15,7 +15,8 @@ The page is design/app (index.html, css/, js/, assets/, data/). index.html is re
 visit and never changed on disk: on the way out it is marked as live and gets the real size of the
 library. Served by any other server, or opened without this one, it stays the preview.
 
-Every search is saved with its answer (saved.py), unless the person asks us not to.
+A search is only saved (saved.py) when the person ticked that. The page gets the
+answer with a receipt, and sends the receipt back to save it.
 
 Settings, all optional on your own computer:
     TWICE_TOLD_INVITE   a secret. Only people who opened /join/<secret> get in. Needed online.
@@ -94,7 +95,8 @@ app.add_middleware(TrustedHostMiddleware, allowed_hosts=[HOST, "localhost", *HOS
 async def at_the_door(request: Request, call_next) -> Response:
     """Only invited browsers get in, unless the site is open. Every reply says what browsers and search engines may do with it."""
     path = request.url.path
-    open_to_all = path.startswith("/join/") or path == "/api/join" or (path == "/" and PAGE_URL)
+    # Everybody can delete their own story, also when the site is closed: the number of the story is secret enough.
+    open_to_all = path.startswith("/join/") or path in ("/api/join", "/api/forget") or (path == "/" and PAGE_URL)
     if INVITE and not OPEN and not open_to_all and not visitor(request):
         reply = HTMLResponse(CLOSED, 403)
     else:
@@ -190,7 +192,14 @@ def api_join(body: Invite, request: Request) -> dict:
 
 class Story(BaseModel):
     story: str
-    save: bool | None = None  # nothing said: yes for invited people, no for guests
+
+
+class Yes(BaseModel):
+    receipt: str  # what the search gave the page
+
+
+class No(BaseModel):
+    id: str  # which saved search
 
 
 class Vote(BaseModel):
@@ -263,12 +272,11 @@ def api_search(body: Story, request: Request) -> StreamingResponse:
     if not store().take(limit):
         raise HTTPException(429, "full")
     told[me] += 1
-    save = not stranger if body.save is None else body.save
-    lines = (json.dumps(step, ensure_ascii=False) + "\n" for step in steps(story, save, limit))
+    lines = (json.dumps(step, ensure_ascii=False) + "\n" for step in steps(story, limit))
     return StreamingResponse(lines, media_type="application/x-ndjson")
 
 
-def steps(story: str, save: bool, limit: int) -> Iterator[dict]:
+def steps(story: str, limit: int) -> Iterator[dict]:
     """Tell the page when each real step is done. The story is never printed."""
     started = time.monotonic()
     ordered: list[dict] = []
@@ -282,14 +290,11 @@ def steps(story: str, save: bool, limit: int) -> Iterator[dict]:
         done = time.monotonic()
         print(f"search {found - started:.1f} s, reading {done - found:.1f} s, {len(scenes)} shown")
         seconds = {"search": round(found - started, 1), "reading": round(done - found, 1)}
-        search_id = keep(story, ordered, picked, scenes, seconds=seconds) if save else None
-        yield {"step": "done", "id": search_id, "results": scenes}
+        yield {"step": "done", "receipt": receipt(story, ordered, picked, scenes, seconds), "results": scenes}
     except Exception as e:
         # Only the kind of error: its message could hold the story.
         print(f"search failed: {type(e).__name__} {getattr(e, 'status_code', '')}")
         why = "blocked" if blocked(e) else "broken"
-        if save:
-            keep(story, ordered, failed=why)
         yield {"step": "failed", "why": why}
 
 
@@ -310,22 +315,20 @@ def peek(scene: dict) -> dict:
     return {"title": name(scene)[0], "text": words if len(words) <= PEEK else words[:PEEK].rsplit(" ", 1)[0]}
 
 
-def keep(
-    story: str,
-    ordered: list[dict],
-    picked: list[dict] = (),
-    scenes: list[dict] = (),
-    seconds: dict | None = None,
-    failed: str = "",
-) -> str | None:
-    """Save a search with what was really asked and shown. A problem here must not cost the person the answer."""
-    search_id = uuid.uuid4().hex
+def seal(packed: str) -> str:
+    """Shows that we made a receipt. All our servers have the same invite, so each accepts those of the others."""
+    key = f"receipt {INVITE}".encode() if INVITE else SALT
+    return hmac.new(key, packed.encode(), hashlib.sha256).hexdigest()
+
+
+def receipt(story: str, ordered: list[dict], picked: list[dict], scenes: list[dict], seconds: dict) -> str:
+    """The search with what was really asked and shown, for the page to hand back if the person lets us keep it."""
     row = {
-        "id": search_id,
+        "id": uuid.uuid4().hex,
         "story": story,
         "model": MODEL,
         "seconds": seconds,
-        "failed": failed,
+        "failed": "",  # older searches can have a word here
         # Without the text of the scenes, which is in our own database under the same number.
         "shown": [
             {"id": p["id"], "book_id": p["book_id"]} | {k: v for k, v in s.items() if k != "text"}
@@ -334,18 +337,41 @@ def keep(
         # The other scenes too: the ones that were not shown are as useful for improving the search.
         "read": [{k: s.get(k) for k in ("id", "book_id", "title", "score", "grade", "reason")} for s in ordered],
     }
+    packed = json.dumps(row)
+    return f"{seal(packed)}.{packed}"
+
+
+def known(search_id: str) -> dict | None:
+    return store().get(search_id) if re.fullmatch(r"[0-9a-f]{32}", search_id) else None
+
+
+@app.post("/api/keep")
+def api_keep(body: Yes) -> dict:
+    """The person said yes: save the search. Only one that we really made, and only once."""
+    shown, _, packed = body.receipt.partition(".")
+    if not hmac.compare_digest(shown.encode(), seal(packed).encode()):
+        raise HTTPException(422, "This is not an answer from here.")
+    row = json.loads(packed)
     try:
-        store().add(row)
+        if not known(row["id"]):  # a second yes must not wipe out the votes
+            store().add(row)
     except Exception as e:
         print(f"not saved: {type(e).__name__}")
-        return None
-    return search_id
+        raise HTTPException(503, "It could not be saved.") from None
+    return {"id": row["id"]}
+
+
+@app.post("/api/forget", status_code=204)
+def api_forget(body: No) -> None:
+    """The person took their yes back. Nobody else knows the id."""
+    if known(body.id):
+        store().delete(body.id)
 
 
 @app.post("/api/feedback", status_code=204)
 def api_feedback(body: Vote) -> None:
     """Add a thumb up or down to a saved search. The last vote for a scene counts."""
-    asked = store().get(body.id) if re.fullmatch(r"[0-9a-f]{32}", body.id) else None
+    asked = known(body.id)
     if not asked:
         raise HTTPException(404, "This search is not saved, so it can't get feedback.")
     shown = len(asked["shown"])

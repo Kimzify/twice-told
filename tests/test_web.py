@@ -47,7 +47,7 @@ def test_every_real_step_is_told_in_order(client, monkeypatch):
     fake(monkeypatch)
     found, done = ask(client)
     assert found == {"step": "found", "books": [{"title": "Emma", "text": "One. Two."}]}
-    assert done == {"step": "done", "id": done["id"], "results": [{"title": "Emma"}]}
+    assert done == {"step": "done", "receipt": done["receipt"], "results": [{"title": "Emma"}]}
 
 
 def test_nothing_fits(client, monkeypatch):
@@ -60,9 +60,21 @@ def test_the_glass_gets_the_first_whole_words():
     assert len(text) <= web.PEEK and text.endswith("word")
 
 
-def test_every_search_is_saved_with_its_answer(client, monkeypatch):
+def keep(client, **more):
+    """Search, say yes, and get the id of the saved search."""
+    return client.post("/api/keep", json={"receipt": ask(client, **more)[-1]["receipt"]}).json()["id"]
+
+
+@pytest.mark.parametrize("more", [{}, {"save": True}, {"save": False}])  # pages from before still send "save"
+def test_nothing_is_saved_before_a_yes(client, monkeypatch, more):
     fake(monkeypatch)
-    search_id = ask(client)[-1]["id"]
+    ask(client, **more)
+    assert saved.File().all() == []
+
+
+def test_a_search_is_saved_with_its_answer_after_a_yes(client, monkeypatch):
+    fake(monkeypatch)
+    search_id = keep(client)
     (row,) = saved.File().all()
     assert (row["id"], row["story"], row["failed"]) == (search_id, STORY, "")
     assert row["shown"] == [{"id": 1, "book_id": 1, "title": "Emma"}]
@@ -70,9 +82,54 @@ def test_every_search_is_saved_with_its_answer(client, monkeypatch):
     assert saved.FILE.stat().st_mode & 0o077 == 0
 
 
+def test_a_second_yes_does_not_wipe_out_the_votes(client, monkeypatch):
+    fake(monkeypatch)
+    yes = {"receipt": ask(client)[-1]["receipt"]}
+    search_id = client.post("/api/keep", json=yes).json()["id"]
+    client.post("/api/feedback", json={"id": search_id, "vote": "up", "scene": 0})
+    assert client.post("/api/keep", json=yes).json()["id"] == search_id
+    assert saved.File().all()[0]["votes"] == {"scene1": "up"}
+
+
+def test_a_yes_can_be_taken_back(client, monkeypatch):
+    fake(monkeypatch)
+    search_id = keep(client)
+    for wrong in ["", "0" * 32]:
+        assert client.post("/api/forget", json={"id": wrong}).status_code == 204
+    assert len(saved.File().all()) == 1
+    assert client.post("/api/forget", json={"id": search_id}).status_code == 204
+    assert saved.File().all() == []
+
+
+def test_a_story_can_be_deleted_without_an_invite(client, monkeypatch):
+    fake(monkeypatch)
+    search_id = keep(client)
+    monkeypatch.setattr(web, "INVITE", "open-sesame")
+    monkeypatch.setattr(web, "OPEN", False)
+    assert client.post("/api/keep", json={"receipt": ""}).status_code == 403
+    assert client.post("/api/forget", json={"id": search_id}).status_code == 204
+    assert saved.File().all() == []
+
+
+def test_the_privacy_page_can_delete_what_the_page_saved():
+    if not web.PRIVACY.exists():
+        pytest.skip("the page is not in git")
+    name = "'twice-told stories'"
+    assert name in web.PRIVACY.read_text(encoding="utf-8")
+    assert name in (web.APP / "js/ui/server.js").read_text(encoding="utf-8")
+
+
+def test_only_our_own_answers_can_be_saved(client, monkeypatch):
+    fake(monkeypatch)
+    real = ask(client)[-1]["receipt"]
+    for wrong in ["", "é.{}", real.replace("family", "friends")]:
+        assert client.post("/api/keep", json={"receipt": wrong}).status_code == 422
+    assert saved.File().all() == []
+
+
 def test_the_last_vote_is_added_to_the_search(client, monkeypatch):
     fake(monkeypatch)
-    search_id = ask(client)[-1]["id"]
+    search_id = keep(client)
     for vote in ["up", "down"]:
         assert client.post("/api/feedback", json={"id": search_id, "vote": vote, "scene": 0}).status_code == 204
     assert saved.File().all()[0]["votes"] == {"scene1": "down"}
@@ -80,35 +137,20 @@ def test_the_last_vote_is_added_to_the_search(client, monkeypatch):
 
 def test_feedback_when_nothing_fits(client, monkeypatch):
     fake(monkeypatch, grade=1)
-    search_id = ask(client)[-1]["id"]
+    search_id = keep(client)
     assert client.post("/api/feedback", json={"id": search_id, "vote": "down"}).status_code == 204
     (row,) = saved.File().all()
     assert row["votes"] == {"none": "down"} and row["shown"] == [] and row["read"][0]["id"] == 1
 
 
-@pytest.mark.parametrize("error", [None, ValueError("x")])
-def test_nothing_is_saved_when_the_person_says_so(client, monkeypatch, error):
-    fake(monkeypatch, error=error)
-    assert ask(client, save=False)[-1].get("id") is None
-    assert saved.File().all() == []
-
-
-def test_a_failed_search_is_saved_too(client, monkeypatch):
-    fake(monkeypatch, error=ValueError("x"))
-    ask(client)
-    (row,) = saved.File().all()
-    assert (row["failed"], row["shown"], len(row["read"])) == ("broken", [], 1)
-
-
-def test_the_answer_arrives_even_if_saving_fails(client, monkeypatch):
+def test_the_page_hears_when_saving_fails(client, monkeypatch):
     fake(monkeypatch)
 
     def broken(self, row):
         raise OSError
 
     monkeypatch.setattr(saved.File, "add", broken)
-    done = ask(client)[-1]
-    assert done["results"] and done["id"] is None
+    assert client.post("/api/keep", json={"receipt": ask(client)[-1]["receipt"]}).status_code == 503
 
 
 def test_the_daily_limit_holds_before_anything_is_paid(client, monkeypatch):
@@ -164,7 +206,7 @@ def test_one_browser_cannot_use_up_the_day(online, monkeypatch):
 def test_the_visitor_is_not_saved_with_the_story(online, monkeypatch):
     fake(monkeypatch)
     online.get("/join/open-sesame", follow_redirects=False)
-    ask(online)
+    keep(online)
     assert online.cookies[web.COOKIE].partition(".")[0] not in json.dumps(saved.File().all())
 
 
@@ -229,12 +271,10 @@ def test_a_second_try_of_a_guest_stays_in_the_share_of_guests(public, monkeypatc
     assert len(asked) == 1
 
 
-def test_a_story_of_a_guest_is_only_kept_when_they_say_so(public, monkeypatch):
+def test_friends_are_asked_too(public, monkeypatch):
     fake(monkeypatch)
-    ask(public), ask(public, save=False)
-    assert saved.File().all() == []
-    ask(public, save=True)
-    assert len(saved.File().all()) == 1
+    reply = public.post("/api/search", json={"story": STORY}, headers=friend(public))
+    assert "receipt" in reply.text and saved.File().all() == []
 
 
 def test_guests_are_counted_by_the_address_that_google_adds(public, monkeypatch, capsys):
@@ -243,7 +283,9 @@ def test_guests_are_counted_by_the_address_that_google_adds(public, monkeypatch,
     monkeypatch.setattr(web, "GUEST_EACH", 1)
 
     def search_from(*path):
-        reply = public.post("/api/search", json={"story": STORY, "save": True}, headers={"X-Forwarded-For": ", ".join(path)})
+        reply = public.post("/api/search", json={"story": STORY}, headers={"X-Forwarded-For": ", ".join(path)})
+        if reply.status_code == 200:
+            public.post("/api/keep", json={"receipt": json.loads(reply.text.splitlines()[-1])["receipt"]})
         return reply.status_code
 
     assert search_from("203.0.113.7") == 200
@@ -346,7 +388,7 @@ def test_old_links_lead_to_the_page(apart):
 )
 def test_wrong_feedback_is_not_saved(client, monkeypatch, change, status):
     fake(monkeypatch)
-    vote = {"id": ask(client)[-1]["id"], "vote": "up", "scene": 0} | change
+    vote = {"id": keep(client), "vote": "up", "scene": 0} | change
     assert client.post("/api/feedback", json=vote).status_code == status
     assert saved.File().all()[0]["votes"] == {}
 
@@ -406,7 +448,7 @@ def test_statistics_only_with_a_real_id(monkeypatch):
     "needed",
     [
         "stage", "view", "edge", "pen", "ask", "story", "mic", "tongue", "count", "hint", "say",
-        "book", "more", "none", "share", "card", "mine", "line", "send", "keep", "post", "said",
+        "book", "above", "back", "give", "below", "more", "titles", "prev", "place", "next", "none", "share", "card", "mine", "line", "send", "keep", "post", "said",
         "friends", "meet", "cast", "rate", "bar", "play", "time", "ending", "speed", "hide", "show",
         "private", "choice", "privacy", "example",
     ],

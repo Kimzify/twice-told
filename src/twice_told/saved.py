@@ -3,9 +3,9 @@
 On your own computer this is the file data/searches.db. Online it is Firestore, Google's database,
 because a site on Cloud Run forgets its files when it sleeps. Set TWICE_TOLD_STORE=firestore for that.
 
-A search is saved without a name, an address or anything else about the person, and deleted after
-KEEP_DAYS. The same place counts the searches of each day, so that the daily limit holds after a
-restart.
+A search is only saved when the person says yes. It is saved without a name, an address or anything else
+about the person, and deleted after KEEP_DAYS. The same place counts the searches of each day, so that the
+daily limit holds after a restart.
 """
 
 import json

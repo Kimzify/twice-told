@@ -121,7 +121,7 @@ uv run python -m pytest
 
 ## Privacy
 
-Your story is sent to Google's Gemini API, to make its vector and to compare it with the scenes. The command-line search does not save it. The website only keeps your story when you tick "Keep mine". Then it is saved with the answer for 6 months, to check how good the search is. It never saves who you are. [deploy/DEPLOY.md](deploy/DEPLOY.md) has the details.
+Your story is sent to Google's Gemini API, to make its vector and to compare it with the scenes. The command-line search does not save it. The website only keeps your story when you tick "Save my story". Then it is saved with the answer for 6 months, to check how good the search is. It never saves who you are. [deploy/DEPLOY.md](deploy/DEPLOY.md) has the details.
 
 ## More to read
 

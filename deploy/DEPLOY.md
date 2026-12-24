@@ -52,7 +52,7 @@ The server (search, library, limits, invite):
 deploy/deploy.sh
 ```
 
-When both change, the old page must still work with the new server, because they are never replaced at the same moment.
+When both change, the old page must still work with the new server, because they are never replaced at the same moment. Publish the server first, and start `deploy/laptop.sh` again if it is running.
 
 At the end it shows the invite link. To take away every invite, write another `TWICE_TOLD_INVITE` in `site.env` and deploy again.
 
@@ -64,7 +64,7 @@ At the end it shows the invite link. To take away every invite, write another `T
 |---|---|---|
 | Searches a day | 5 for each internet address | 20 for each browser |
 | Part of the daily limit | 70%, together | all of it |
-| Is the story kept? | Only after a tick at "Keep mine" | Yes, unless they tick "Don't keep mine" |
+| Is the story kept? | Only after a tick at "Save my story" | The same |
 | Who answers | Only Google's server | Your own computer first, when it is on |
 
 Before opening it: make the budget from step 6 above. The privacy page sends people to the GitHub profile, or to an email address if you write one in `TWICE_TOLD_CONTACT`. Everybody can see that address.
@@ -105,9 +105,9 @@ Then open http://127.0.0.1:8010. Mark the scenes as right, partly right or wrong
 
 ## What is kept about people
 
-- **Firestore:** the story, the scenes that were read and shown, the time, the thumbs and our marks. No name, address or visitor number. Deleted about 6 months later. Not saved when a friend ticked "Don't keep mine", or when a guest did not tick "Keep mine".
+- **Firestore:** the story, the scenes that were read and shown, the time, the thumbs and our marks. No name, address or visitor number. Deleted about 6 months later. Saved only after a tick at "Save my story" before the search, for guests and friends. "Delete my saved stories" on the privacy page deletes it at once, in the browser that saved it. Without the tick, a thumb is only counted in Umami. A search that failed is never saved.
 - **Memory of the server:** how often each guest searched today, by internet address, in a form that can't be read back. Never written down.
-- **In the browser:** a random number that says "invited". It is never saved with a story. The page sends it itself, because many browsers block a cookie between two addresses. The code of the invite link stands after # in the address, which browsers do not send to GitHub, and the page takes it out before Umami starts.
+- **In the browser:** the numbers of the stories saved from there, never their words, so that the privacy page can delete them. For friends also a random number that says "invited". It is never saved with a story. The page sends it itself, because many browsers block a cookie between two addresses. The code of the invite link stands after # in the address, which browsers do not send to GitHub, and the page takes it out before Umami starts.
 - **GitHub:** sees who loads the page, like every host. Never a story.
 - **Umami:** visits and events. `search`, `found`, `nothing fits`, `thumb` and `share` are results, `click: …` is a button, and `problem: …` is anything that went wrong. Never words of a story, a book or the message of an error. No cookies.
 - **Logs:** how long a search took and the kind of an error, never the story. The list of visits is turned off.
