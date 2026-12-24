@@ -120,7 +120,7 @@ def nearest(
     """The scenes closest to a story, by text and by card together. `cards=False`: text only.
     `without`: the numbers of books to leave out.
 
-    `exact` compares the story with every scene. With 23,516 scenes that takes about 10 ms, and
+    `exact` compares the story with every scene. With 30,937 scenes that takes about 12 ms, and
     the HNSW index missed some right scenes. With far more scenes, turn it off and measure again;
     a higher `ef` finds more and takes longer.
     """

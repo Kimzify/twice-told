@@ -175,7 +175,7 @@ def clean(raw: str, rules: dict) -> tuple[list[Chapter], dict[str, int]]:
         return [line.strip() for line in blocks[i].split("\n")]
 
     def heading_of(i: int) -> str:
-        number, *title = lines_of(i)
+        number, *title = (line.replace("_", "") for line in lines_of(i))
         if len(number.split()) > 2:  # the title starts on the first line and wraps
             return " ".join(" ".join([number, *title]).split())
         return f"{number.rstrip('.')}: {' '.join(title)}" if title else number
@@ -197,7 +197,9 @@ def clean(raw: str, rules: dict) -> tuple[list[Chapter], dict[str, int]]:
     between = "chapter_title_follows" in rules or "summaries" in rules
     if is_heading(first - 1, "section"):
         first -= 1
-    if is_heading(first - 1 - between, "chapter"):
+    if is_heading(first - 1, "chapter"):  # such as an introduction, which has no title
+        first -= 1
+    elif is_heading(first - 1 - between, "chapter"):
         first -= 1 + between
     if rules.get("part_quotations"):
         while not is_heading(first, "part"):
@@ -229,7 +231,7 @@ def clean(raw: str, rules: dict) -> tuple[list[Chapter], dict[str, int]]:
         if i in strays:
             pass
         elif is_heading(i, "story"):
-            chapter, story, part = None, p, None
+            chapter, story, part = None, " ".join(p.split()), None  # a long title wraps
             headings += count(p)
         elif is_heading(i, "part"):
             part = heading_of(i)

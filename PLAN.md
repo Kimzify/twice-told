@@ -68,6 +68,7 @@ A **story card** says in plain English what each important person in a scene goe
 - **40 books:** on 19 December 2026 another 20 books were added (`"batch": 2` in `books.json`), so there are 10,116 scenes. The numbers of the older scenes did not change.
 - **60 books:** later that day 20 more were added (`"batch": 3`), so there are 14,062 scenes.
 - **100 books:** the same day 40 more were added (`"batch": 4`), so there are 23,516 scenes. Google's safety filter refused one chapter of *Notre-Dame de Paris*, so that chapter was cut without a model. It has 738 words and stayed one scene.
+- **148 books:** on 24 December 2026 another 48 were added (`"batch": 5`), so there are 30,937 scenes. The numbers of the older scenes did not change.
 - **Left for stage 4:** a simple version cut by paragraphs, to measure whether cutting by scene is really better
 - **Last question:** why not a whole chapter, and why not one sentence?
 
@@ -237,6 +238,54 @@ Chosen to be as popular as possible, and varied: authors from more countries, an
 | 5658 | Lord Jim | shame after one cowardly act, trying to make up for it |
 | 209 | The Turn of the Screw | fear nobody else shares, doubting what you saw |
 | 24 | O Pioneers! | running a farm alone, immigrants, grief for a brother |
+| 23 | Narrative of the Life of Frederick Douglass | slavery, learning to read in secret, standing up to a cruel master |
+| 11030 | Incidents in the Life of a Slave Girl | harassment by a powerful man, hiding for years, protecting your children |
+| 59899 | Ten Days in a Mad-House | not being believed, cruel care in an institution |
+| 10376 | American Indian Stories | being taken to a boarding school, losing your language and home |
+| 20885 | The Promised Land | a childhood in two countries, becoming someone new through school |
+| 39585 | The Journal of a Disappointed Man | living with a serious illness, ambition cut short |
+| 1429 | The Garden Party, and Other Stories | small moments that change how you see life, class, loneliness |
+| 416 | Winesburg, Ohio | loneliness in a small town, things people never manage to say |
+| 1732 | The Schoolmistress, and Other Stories | tiring work without thanks, quiet disappointment |
+| 62940 | Mrs. Spring Fragrance | Chinese families in America, living between two cultures |
+| 157 | Daddy-Long-Legs | leaving an orphanage, first year at college, feeling behind the others |
+| 1450 | Pollyanna | staying hopeful after a loss, a cold relative who softens |
+| 3296 | The Confessions of St. Augustine | regret, grief for a friend, a mother's worry, changing your life |
+| 2148 | The Works of Edgar Allan Poe, Volume 2 | guilt, fear, obsession |
+| 583 | The Woman in White | a marriage that is a trap, a sister's loyalty, losing your identity |
+| 236 | The Jungle Book | belonging to two worlds, being sent away by your own group |
+| 1727 | The Odyssey | the long way home, waiting for someone, a son without his father |
+| 244 | A Study in Scarlet | a new flatmate, coming back from war, revenge |
+| 2852 | The Hound of the Baskervilles | fear in a lonely place, a family curse |
+| 3748 | A Journey into the Interior of the Earth | being lost in the dark, a stubborn uncle |
+| 5230 | The Invisible Man | being shut out, anger that grows into violence |
+| 159 | The Island of Doctor Moreau | cruelty in the name of science, fear of the people around you |
+| 4017 | The Hollow Needle | a young person against a clever rival, love and a double life |
+| 10148 | The Merry Adventures of Robin Hood | friendship, standing up to unfair power |
+| 902 | The Happy Prince, and Other Tales | giving everything away, a friend who only takes |
+| 11757 | The Velveteen Rabbit | becoming real by being loved, being thrown away after an illness |
+| 70766 | A Daughter of the Samurai | moving to another country for marriage, two sets of manners |
+| 25474 | The Job | an office job, low pay, a bad marriage, a woman's independence |
+| 11962 | A Mind That Found Itself | mental illness from the inside, recovery, bad treatment |
+| 73042 | The Well of Loneliness | loving women, rejection by your mother |
+| 16623 | Letters of a Woman Homesteader | starting again alone with a child, kind neighbours |
+| 2540 | Father and Son | a strict religious home, losing your parents' faith |
+| 980 | Alice Adams | pretending to be richer than you are, a hopeful romance that fails |
+| 1874 | The Railway Children | a father taken away, moving to a poorer life |
+| 9298 | Life and Death of Harriett Frean | giving up love to be good, living only for your parents |
+| 121 | Northanger Abbey | first time away from home, a false friend, imagining too much |
+| 543 | Main Street | feeling trapped in a small town after marrying |
+| 4313 | The Odd Women | being single, money worries, a jealous husband |
+| 1709 | New Grub Street | failing as a writer, money destroying a marriage |
+| 318 | John Barleycorn | drinking, and why it is hard to stop |
+| 2870 | Washington Square | a father who looks down on you, a suitor after your money |
+| 166 | Summer | first love, class difference, an unplanned pregnancy |
+| 472 | The House Behind the Cedars | hiding where you come from, love and racism |
+| 3728 | The Getting of Wisdom | not fitting in at boarding school, lying to be liked |
+| 51 | Anne of the Island | university, friends growing apart, refusing a proposal |
+| 7308 | The History of Mr. Polly | a dull job and marriage, running away to start again |
+| 44385 | Bliss, and Other Stories | happiness that breaks in one evening, a marriage with secrets |
+| 13416 | The Darling, and Other Stories | living through the people you love, an affair |
 
 **Limit:** almost all of these are Western classics. For experiences such as migration today or a modern workplace, results will be weaker.
 

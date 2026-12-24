@@ -198,6 +198,29 @@ def test_chapter_title_in_its_own_paragraph_joins_the_heading():
     assert [c.heading for c in chapters] == ["CHAPTER I: A Start", "CONCLUSION"]
 
 
+def test_introduction_without_a_title_keeps_its_heading():
+    body = "INTRODUCTION\n\nIt began.\n\nCHAPTER I.\n\nA Start\n\nThis is the end."
+    rules = {"chapter": r"CHAPTER I\.|INTRODUCTION", "chapter_title_follows": "CHAPTER .+"}
+    chapters, _ = clean(
+        book(body), rules | {"chapters": 2, "first_words": "It began", "last_words": "the end."}
+    )
+    assert [c.heading for c in chapters] == ["INTRODUCTION", "CHAPTER I: A Start"]
+
+
+def test_titles_lose_their_line_breaks_and_emphasis():
+    body = "THE LONG\n     TITLE\n\nPART I.\n_The Saints._\n\nCHAPTER I.\n_A Start_\n\nIt began and this is the end."
+    rules = {"story": r"THE LONG\nTITLE", "stories": 1, "part": r"PART I\.\n.+", "parts": 1}
+    chapters, _ = clean(
+        book(body),
+        rules
+        | {"chapter": r"CHAPTER I\.\n.+", "chapters": 1}
+        | {"first_words": "It began", "last_words": "the end."},
+    )
+    assert [(c.story, c.part, c.heading) for c in chapters] == [
+        ("THE LONG TITLE", "PART I: The Saints.", "CHAPTER I: A Start")
+    ]
+
+
 def test_chapter_summaries_are_removed():
     body = "CHAPTER I.\n\nA boat.—Rain.\n\nIt began.\n\nCHAPTER II.\n\nHome.\n\nThis is the end."
     assert paragraphs(body, summaries=True) == [["It began."], ["This is the end."]]

@@ -1,8 +1,8 @@
 # What we compared, and why we chose what we chose
 
-**Twice Told** takes a personal story in any language and finds the most similar scenes in 100 classic books (23,516 scenes). Comparisons 1 to 9 were made with the first 20 novels (5,869 scenes, 3.1 million words); numbers 10 to 12 show what the next 80 changed. This page lists every place where we tried more than one option.
+**Twice Told** takes a personal story in any language and finds the most similar scenes in 148 classic books (30,937 scenes). Comparisons 1 to 9 were made with the first 20 novels (5,869 scenes, 3.1 million words); numbers 10 to 13 show what the next 128 changed. This page lists every place where we tried more than one option.
 
-Last updated: 19 December 2026.
+Last updated: 24 December 2026.
 
 ## Summary
 
@@ -327,6 +327,41 @@ Later on 19 December 2026 another 40 books were added, so there are 23,516 scene
 - **Whole path:** only three stories were tried with the reranker, and all three got fitting scenes. The real test with 30 stories in two languages has not been run on 60 or 100 books.
 - **Safety filter:** Google refused to split one chapter of *Notre-Dame de Paris*. It did write a card for it, and the reranker read it without a problem.
 - **Cost of the 40 new books:** $6.65 for scenes, $9.78 for cards and about $1.66 for vectors, so about $18.
+
+## 13. From 100 to 148 books
+
+On 24 December 2026 another 48 books were added, so there are 30,937 scenes. Among them are memoirs, short stories and books about everyday life. The same measurement as in number 12, English / Persian. The row for 100 books was measured again on the same day, on the first 23,516 scenes.
+
+| | Books | Right scene first | In the first 20 | MRR |
+|---|---|---|---|---|
+| Stories by Gemini | 100 | 67% / 63% | 90% / 93% | 0.74 / 0.71 |
+| | 148 | 67% / 60% | 90% / 93% | 0.73 / 0.69 |
+| Long stories by Claude | 100 | 93% / 90% | 100% / 100% | 0.95 / 0.92 |
+| | 148 | 90% / 90% | 100% / 100% | 0.93 / 0.92 |
+| Short stories by Claude | 100 | 53% / 43% | 93% / 87% | 0.66 / 0.56 |
+| | 148 | 57% / 47% | 93% / 87% | 0.68 / 0.56 |
+
+- **The reranker still gets the same number of right scenes:** 169 of 180 are in the first 20, as with 100 books. By text alone it is 156 (158 with 100).
+- **The new books are used:** 15% of all candidates come from them, and 164 of the 180 searches have at least one. *New Grub Street*, *Alice Adams* and *The Woman in White* appear most often. All test stories were written from older books, so this doesn't show whether the new scenes fit better.
+- **Exact search takes about 12 milliseconds** on our own computer.
+- **Memory:** Qdrant held 902 MB with 100 books and 1,126 MB with 148, after the same searches on a Mac. The server on Google used at most 64% of its 2 GB with 100 books, so we expect about 76% with 148. That is an estimate until the new library is online.
+- **Safety filter:** Google refused to write a card for four scenes about abuse in slavery: one in *Narrative of the Life of Frederick Douglass* and three in *Incidents in the Life of a Slave Girl*. The reranker does read them: we wrote eight stories close to these scenes, put one of the four among the 20 candidates each time, and got eight answers. It gave them the highest grade in five of the eight. But the search had not found any of the four by itself, probably because they have no card. Every story still got a fitting scene from one of the two books.
+- **Cost of the 48 new books:** $2.45 for scenes, $3.69 for cards and about $1.20 for vectors, so about $7.34. Scenes and cards were asked for at half price (Flex).
+
+### The whole path on 148 books
+
+The same test as on 40 books: the 30 short stories by Claude, English / Persian, and 3.8 Flash reads 20 scenes. Since then the reranker also chooses a quote, so its instructions are a little different.
+
+| Books | Right scene first | In the first 3 | MRR | Among the 3 shown | Cost per search |
+|---|---|---|---|---|---|
+| 40 | 90% / 83% | 93% / 87% | 0.92 / 0.85 | 90% / 83% | 1.3 cents |
+| 148 | 90% / 83% | 93% / 87% | 0.92 / 0.85 | 90% / 83% | 1.4 cents |
+
+- **Nothing was lost:** the right scene is shown in 52 of 60 cases, the same as with 40 books.
+- **The limit is still the search.** In 6 of the 8 misses the right scene was not among the 20 candidates. In the other 2 (one story in both languages) a neighbouring scene of the same book was shown instead.
+- **Half of the misses are near misses:** in 4 of the 8, another scene of the right book was shown. So the right book was shown in 56 of 60 cases (93%).
+- **The new books are used:** 22 of 60 searches showed at least one scene from them, although every right scene is in the first 20 books.
+- Every search showed at least one scene. Half of the answers took 8.7 seconds or less, the slowest 14.4. The test cost $0.81.
 
 ## A small check: other languages
 
