@@ -77,7 +77,7 @@ def introduce(html: str, books: int) -> str:
     tags = {
         "og:type": "website", "og:site_name": "Twice Told", "og:url": PAGE_URL, "og:title": title, "og:description": about,
         "og:image": picture, "og:image:width": "1280", "og:image:height": "672",
-        "og:image:alt": "A painted library where eight small characters wait next to a box to write a story in",
+        "og:image:alt": "A painted library with a wooden sign that says Twice Told, and eight small characters below it",
     }  # fmt: skip
     lines = [
         f'<meta name="description" content="{about}">',
