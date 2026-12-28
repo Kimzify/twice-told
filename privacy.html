@@ -18,7 +18,35 @@
     main {
       max-width: 38em;
       margin: 0 auto;
-      padding: 32px 22px 64px;
+      padding: 0 22px 64px;
+    }
+
+    /* The wooden sign of the first page. It hangs from the top of the page, and leads there. */
+    .sign {
+      flex: none;
+      display: block;
+      width: 170px;
+      margin: 0 0 22px -8px;
+      transform-origin: 50% 0;
+      transition: transform .35s ease-out;
+    }
+
+    .sign img {
+      display: block;
+      width: 100%;
+      height: auto;
+      filter: drop-shadow(0 4px 4px #3a1c0c40);
+    }
+
+    .sign:hover,
+    .sign:focus-visible {
+      transform: rotate(2deg);
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      .sign {
+        transition: none;
+      }
     }
 
     h1 {
@@ -73,6 +101,7 @@
 </head>
 <body>
   <main>
+    <a class="sign" href="./"><img src="assets/sign.webp" width="260" height="222" alt="Twice Told"></a>
     <h1>What happens to your story</h1>
     <p>Twice Told is a small, free project by one person. There are no accounts and no advertisements, and nothing is sold.</p>
 

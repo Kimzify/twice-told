@@ -33,24 +33,51 @@
       padding: 0 22px;
     }
 
-    header {
-      padding-top: 22px;
+    nav {
+      display: flex;
+      gap: 20px;
+      align-items: center;
     }
 
-    nav {
+    .links {
       display: flex;
       flex-wrap: wrap;
       gap: 4px 20px;
+      justify-content: end;
+      white-space: nowrap;
+    }
+
+    /* The wooden sign of the first page. It hangs from the top of the page, and leads there. */
+    .sign {
+      flex: none;
+      display: block;
+      width: 190px;
+      margin-inline: -8px auto;
+      padding: 0;
+      transform-origin: 50% 0;
+      transition: transform .35s ease-out;
+    }
+
+    .sign img {
+      display: block;
+      width: 100%;
+      height: auto;
+      filter: drop-shadow(0 4px 4px #3a1c0c40);
+    }
+
+    .sign:hover,
+    .sign:focus-visible {
+      transform: rotate(2deg);
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      .sign {
+        transition: none;
+      }
     }
 
     nav a {
       padding: 6px 0;
-    }
-
-    nav a:first-child {
-      margin-inline-end: auto;
-      font-weight: 700;
-      text-decoration: none;
     }
 
     a {
@@ -67,7 +94,7 @@
       display: flex;
       gap: 18px;
       align-items: end;
-      margin: 30px 0 18px;
+      margin: 26px 0 18px;
     }
 
     .top img {
@@ -170,8 +197,16 @@
 
     @media (max-width: 480px) {
       nav {
+        gap: 12px;
+        font-size: .88em;
+      }
+
+      .links {
         column-gap: 14px;
-        font-size: .9em;
+      }
+
+      .sign {
+        width: 116px;
       }
 
       .top img {
@@ -192,10 +227,12 @@
 <body>
   <header>
     <nav aria-label="Pages">
-      <a href="../../">Twice Told</a>
-      <a href="../../scenes/">Scenes</a>
-      <a href="../../books/">Books</a>
-      <a href="../../about/">How it works</a>
+      <a class="sign" href="../../"><img src="../../assets/sign.webp" width="260" height="222" alt="Twice Told"></a>
+      <div class="links">
+        <a href="../../scenes/">Scenes</a>
+        <a href="../../books/">Books</a>
+        <a href="../../about/">How it works</a>
+      </div>
     </nav>
     <div class="top"><img src="../../assets/characters/folio.webp" alt=""><h1>Scenes about losing a parent in classic books</h1></div>
   </header>
