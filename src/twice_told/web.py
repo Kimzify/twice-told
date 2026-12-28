@@ -61,6 +61,7 @@ from twice_told.rerank import MODEL, pick, rerank
 from twice_told.saved import KEEP_DAYS, now, store
 from twice_told.scenes import blocked
 from twice_told.search import HIDDEN, name, search
+from twice_told.shops import links
 
 APP = ROOT / "design" / "app"
 PAGE, PRIVACY = APP / "index.html", APP / "privacy.html"
@@ -329,9 +330,9 @@ def receipt(story: str, ordered: list[dict], picked: list[dict], scenes: list[di
         "model": MODEL,
         "seconds": seconds,
         "failed": "",  # older searches can have a word here
-        # Without the text of the scenes, which is in our own database under the same number.
+        # Without the text of the scenes, which is in our own database under the same number, and the links.
         "shown": [
-            {"id": p["id"], "book_id": p["book_id"]} | {k: v for k, v in s.items() if k != "text"}
+            {"id": p["id"], "book_id": p["book_id"]} | {k: v for k, v in s.items() if k not in ("text", "links")}
             for p, s in zip(picked, scenes, strict=True)
         ],
         # The other scenes too: the ones that were not shown are as useful for improving the search.
@@ -400,6 +401,7 @@ def show(scene: dict) -> dict:
         "text": scene["text"],
         "before": scene["position"] > 1,  # the chapter starts earlier than this scene
         "after": scene["position"] < last,
+        "links": links(scene["book_id"], scene["title"], scene["author"]),
     }
 
 

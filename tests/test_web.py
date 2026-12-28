@@ -15,7 +15,7 @@ SCENE = {
 
 @pytest.fixture
 def client(monkeypatch, tmp_path):
-    monkeypatch.setattr(web, "show", lambda scene: {"title": scene["title"]})
+    monkeypatch.setattr(web, "show", lambda scene: {"title": scene["title"], "links": {}})
     monkeypatch.setattr(saved, "FILE", tmp_path / "searches.db")
     monkeypatch.setattr(web, "store", saved.File)
     monkeypatch.setattr(web, "INVITE", "")
@@ -47,7 +47,7 @@ def test_every_real_step_is_told_in_order(client, monkeypatch):
     fake(monkeypatch)
     found, done = ask(client)
     assert found == {"step": "found", "books": [{"title": "Emma", "text": "One. Two."}]}
-    assert done == {"step": "done", "receipt": done["receipt"], "results": [{"title": "Emma"}]}
+    assert done == {"step": "done", "receipt": done["receipt"], "results": [{"title": "Emma", "links": {}}]}
 
 
 def test_nothing_fits(client, monkeypatch):
@@ -450,7 +450,7 @@ def test_statistics_only_with_a_real_id(monkeypatch):
         "stage", "view", "edge", "pen", "ask", "story", "mic", "tongue", "count", "hint", "say",
         "book", "above", "back", "give", "below", "more", "titles", "prev", "place", "next", "none", "share", "card", "mine", "line", "send", "keep", "post", "said",
         "friends", "meet", "cast", "rate", "bar", "play", "time", "ending", "speed", "hide", "show",
-        "private", "choice", "privacy", "example",
+        "private", "choice", "privacy", "example", "whole", "free", "buy", "shops",
     ],
 )
 def test_page_has_every_element_the_scripts_use(needed):
@@ -478,3 +478,13 @@ def test_a_scene_says_if_the_chapter_goes_on(monkeypatch, tmp_path, position, be
     assert scene["quote"] == "One."
     assert (scene["before"], scene["after"]) == (before, after)
     assert scene["place"] == "CHAPTER I" and not {"id", "score"} & set(scene)
+
+
+def test_a_scene_from_a_collection_leads_to_the_whole_book(monkeypatch, tmp_path):
+    monkeypatch.setattr(web, "DB_PATH", tmp_path / "books.db")
+    with sqlite3.connect(web.DB_PATH) as db:
+        db.execute("CREATE TABLE passages (book_id, chapter, position)")
+        db.execute("INSERT INTO passages VALUES (1, 1, 2)")
+    scene = web.show(SCENE | {"title": "Dubliners", "story": "ARABY", "grade": 3, "reason": "r"})
+    assert scene["title"] == "Araby"
+    assert "keywords=Dubliners+Jane+Austen" in scene["links"]["shops"][0]["url"]
