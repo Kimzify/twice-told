@@ -19,17 +19,7 @@ export const WRONG = {
   you: 'You have told many stories today. Please come back tomorrow.',
   closed: 'To search, please open the full link you were sent.',
 };
-// Friends can say no to keeping their story. Strangers have to say yes first.
-export const NOTES = {
-  friend: {
-    note: 'Google’s Gemini reads your story. I keep it for 6 months to improve the search, without your name.',
-    choice: 'Don’t keep mine',
-  },
-  guest: {
-    note: 'Google’s Gemini reads your story. I only keep it if you ask.',
-    choice: 'Keep mine for 6 months, to improve the search',
-  },
-};
+export const NOTE = 'Processed by Google Gemini.';
 
 // Splits a stream of text chunks into complete NDJSON lines. Returns the parsed steps and the unfinished rest.
 export function splitLines(rest, chunk) {
@@ -76,27 +66,17 @@ export function initLive(page, sendImpl = send) {
   document.body.classList.add('bare');
   $('#show').style.display = 'none';
   $('#play').disabled = true;
-  let who = '';
-  // A tick means the opposite for the other kind of visitor, so it is taken away when the kind changes.
-  function greet() {
-    const now = isGuest() ? 'guest' : 'friend';
-    if (now === who) return;
-    who = now;
-    $('.note p').textContent = NOTES[who].note;
-    $('#private span').textContent = NOTES[who].choice;
-    $('#choice').checked = false;
-  }
-  greet();
+  $('.note p').textContent = NOTE;
   $('#private').hidden = false;
+  $('#choice').checked = false; // some browsers remember a tick, but the yes must be for this story
+  $('#choice').onchange = e => click('save my story', { ticked: e.target.checked });
   $('#privacy').hidden = false;
-  $('#choice').onchange = e => click(who === 'guest' ? 'keep mine' : 'don’t keep mine', { ticked: e.target.checked });
   $('#privacy').onclick = () => click('privacy');
   clearStory();
   page.layout();
   let closed = false;
   enter().then(door => {
     closed = door === 'closed';
-    greet();
   });
 
   function begin(story) {
@@ -107,20 +87,22 @@ export function initLive(page, sendImpl = send) {
     live.busy = true;
     live.found = false;
     live.id = null;
+    live.receipt = null;
+    live.save = $('#choice').checked;
     setEnding('found');
     state.T = 0;
     page.plan();
     page.start();
   }
 
-  function answer(results, id = null) {
+  function answer(results, receipt = null) {
     track(results.length ? 'found' : 'nothing fits', { scenes: results.length, seconds: seconds() });
     const entry = state.data.stories[slot];
     // A moment later than now, so that what the friends are doing can end softly.
     entry.seconds = state.T + 0.8 - 1.5;
     entry.results = results.length ? results : [EMPTY];
     live.busy = false;
-    live.id = id;
+    live.receipt = receipt;
     setEnding(results.length ? 'found' : 'none');
     page.plan();
     page.fill();
@@ -146,12 +128,11 @@ export function initLive(page, sendImpl = send) {
     const door = await enter(); // the server may still be waking up
     closed = door === 'closed';
     if (door !== 'open') return fail(door);
-    greet();
-    const save = who === 'guest' ? $('#choice').checked : !$('#choice').checked;
-    track('search', { saved: save, story: kind, who });
+    track('search', { saved: live.save, story: kind, who: isGuest() ? 'guest' : 'friend' });
     let reply;
     try {
-      reply = await sendImpl('/api/search', { story, save });
+      // save: a server from before 23 December 2026 saves the story of a friend unless it gets this.
+      reply = await sendImpl('/api/search', { story, save: false });
     } catch {
       return fail('offline');
     }
@@ -161,7 +142,7 @@ export function initLive(page, sendImpl = send) {
         state.data.stories[slot].books = step.books;
         live.found = true;
       }
-      if (step.step === 'done') answer(step.results, step.id);
+      if (step.step === 'done') answer(step.results, step.receipt);
       if (step.step === 'failed') fail(step.why);
     }
     if (live.busy) fail('broken');

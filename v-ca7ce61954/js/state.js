@@ -48,7 +48,7 @@ export function createState() {
     lights: [],
     big: null,
     artReady: false,
-    live: { active: false, busy: false, found: false, id: null },
+    live: { active: false, busy: false, found: false, save: false, receipt: null, id: null },
   };
 }
 

@@ -1,0 +1,36 @@
+# Twice Told
+
+> A free website: write a true story from your life, in any language, and read the scenes from 147 classic books where somebody lives through something similar.
+
+The search needs a person and a browser: open https://kimzify.github.io/twice-told/ and write the story there. The pages below are plain text.
+
+## Pages
+
+- [How it works](https://kimzify.github.io/twice-told/about/): the search, languages, limits and privacy
+- [Books](https://kimzify.github.io/twice-told/books/): all 147 books, by author
+- [Scenes](https://kimzify.github.io/twice-told/scenes/): all subjects
+
+## Scenes by subject
+
+- [Losing a parent](https://kimzify.github.io/twice-told/scenes/losing-a-parent/): David Copperfield, Agnes Grey, The Journal of a Disappointed Man, Anne of Green Gables
+- [Growing apart from a friend](https://kimzify.github.io/twice-told/scenes/growing-apart-from-a-friend/): Anne of the Island, A Portrait of the Artist as a Young Man, The Picture of Dorian Gray, Dubliners
+- [The first days at a new school](https://kimzify.github.io/twice-told/scenes/first-day-at-a-new-school/): Jane Eyre, American Indian Stories, The Promised Land, David Copperfield
+- [Being homesick](https://kimzify.github.io/twice-told/scenes/homesickness/): The Wind in the Willows, A Portrait of the Artist as a Young Man, Mrs. Spring Fragrance, The Adventures of Tom Sawyer
+- [Fighting with a brother or sister](https://kimzify.github.io/twice-told/scenes/fighting-with-a-brother-or-sister/): Little Women, The Mill on the Floss, Middlemarch
+- [Feeling embarrassed](https://kimzify.github.io/twice-told/scenes/feeling-embarrassed/): Great Expectations, The Diary of a Nobody, Pride and Prejudice, The Adventures of Tom Sawyer
+- [Feeling guilty](https://kimzify.github.io/twice-told/scenes/feeling-guilty/): Great Expectations, Emma, Adventures of Huckleberry Finn
+- [Losing a pet](https://kimzify.github.io/twice-told/scenes/losing-a-pet/): Little Women, David Copperfield, Agnes Grey, Cranford
+- [Worrying about money](https://kimzify.github.io/twice-told/scenes/money-worries/): The Gift of the Magi, The Promised Land, Martin Eden
+- [An unhappy marriage](https://kimzify.github.io/twice-told/scenes/an-unhappy-marriage/): Summer, The Tenant of Wildfell Hall, The Odd Women, Agnes Grey
+- [Meeting an old love again](https://kimzify.github.io/twice-told/scenes/meeting-an-old-love-again/): Persuasion, The Great Gatsby, Washington Square, Bliss, and Other Stories
+
+## Questions
+
+- **What does it do?** You write a true story from your life, between 50 and 1,000 characters. Twice Told compares it with 30,832 scenes from 147 classic books, and shows up to three scenes where somebody lives through something similar. You read the author’s own words, not a summary.
+- **Is it free?** Yes. There is no account and there are no advertisements. All visitors share 100 searches a day, so on a busy day it can be full until the next one.
+- **Which languages can I write in?** Any language you like. The story and the scenes are compared by meaning, without translation. The search was tested in English, Persian, Dutch, Spanish, Turkish, Arabic and Chinese. The books themselves are in English.
+- **How does it find a scene?** The books were cut into scenes in advance, and for each scene a short card says what the people in it go through, without names or places. Your story is compared with the scenes and the cards. Then Google’s Gemini reads the best twenty scenes and chooses. If none is close enough, you are told so.
+- **Does AI write the scenes?** No. The text always comes from the book. AI only searches and chooses.
+- **How good is it?** In a test with 30 very short stories, the right scene was among the ones shown for 87% of them. That is a small test, and AI models wrote its stories, so real stories are probably harder.
+- **What happens to my story?** Google’s Gemini reads it to compare it with the scenes. It is only saved if you tick “Save my story”, and then deleted after about 6 months.
+- **Is this Nathaniel Hawthorne’s “Twice-Told Tales”?** No, that is a book of short stories from 1837. Twice Told is a website.
