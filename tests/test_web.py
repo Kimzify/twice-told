@@ -4,7 +4,7 @@ import sqlite3
 import pytest
 from fastapi.testclient import TestClient
 
-from twice_told import saved, web
+from twice_told import door, front, library, saved, settings, web
 
 STORY = "I hid how ill I was, because I did not want my family to worry about me."
 SCENE = {
@@ -18,9 +18,9 @@ def client(monkeypatch, tmp_path):
     monkeypatch.setattr(web, "show", lambda scene: {"title": scene["title"]})
     monkeypatch.setattr(saved, "FILE", tmp_path / "searches.db")
     monkeypatch.setattr(web, "store", saved.File)
-    monkeypatch.setattr(web, "INVITE", "")
-    monkeypatch.setattr(web, "OPEN", False)
-    web.told.clear()
+    monkeypatch.setattr(settings, "INVITE", "")
+    monkeypatch.setattr(settings, "OPEN", False)
+    door.told.clear()
     return TestClient(web.app, base_url="http://127.0.0.1:8000")
 
 
@@ -104,8 +104,8 @@ def test_a_yes_can_be_taken_back(client, monkeypatch):
 def test_a_story_can_be_deleted_without_an_invite(client, monkeypatch):
     fake(monkeypatch)
     search_id = keep(client)
-    monkeypatch.setattr(web, "INVITE", "open-sesame")
-    monkeypatch.setattr(web, "OPEN", False)
+    monkeypatch.setattr(settings, "INVITE", "open-sesame")
+    monkeypatch.setattr(settings, "OPEN", False)
     assert client.post("/api/keep", json={"receipt": ""}).status_code == 403
     assert client.post("/api/forget", json={"id": search_id}).status_code == 204
     assert saved.File().all() == []
@@ -155,7 +155,7 @@ def test_the_page_hears_when_saving_fails(client, monkeypatch):
 
 def test_the_daily_limit_holds_before_anything_is_paid(client, monkeypatch):
     asked = fake(monkeypatch)
-    monkeypatch.setattr(web, "LIMIT", 2)
+    monkeypatch.setattr(settings, "LIMIT", 2)
     ask(client), ask(client)
     reply = client.post("/api/search", json={"story": STORY})
     assert (reply.status_code, reply.json()["detail"], len(asked)) == (429, "full", 2)
@@ -163,25 +163,25 @@ def test_the_daily_limit_holds_before_anything_is_paid(client, monkeypatch):
 
 def test_a_second_try_counts_for_the_limit(client, monkeypatch):
     asked = fake(monkeypatch, error=ValueError("x"))
-    monkeypatch.setattr(web, "LIMIT", 1)
+    monkeypatch.setattr(settings, "LIMIT", 1)
     ask(client)
     assert len(asked) == 1
 
 
 @pytest.fixture
 def online(client, monkeypatch):
-    monkeypatch.setattr(web, "INVITE", "open-sesame")
+    monkeypatch.setattr(settings, "INVITE", "open-sesame")
     return client
 
 
 def test_only_invited_people_get_in(online, monkeypatch):
     asked = fake(monkeypatch)
-    monkeypatch.setattr(web, "library", lambda: (1, 1))
+    monkeypatch.setattr(web, "library_size", lambda: (1, 1))
     for path in ["/", "/js/main.js", "/assets/characters/mori.webp", "/join/wrong"]:
         assert online.get(path).status_code == 403, path
     assert online.post("/api/search", json={"story": STORY}).status_code == 403
     assert online.post("/api/feedback", json={"id": "x", "vote": "up"}).status_code == 403
-    online.cookies.set(web.COOKIE, "me.0000")
+    online.cookies.set(door.COOKIE, "me.0000")
     assert online.post("/api/search", json={"story": STORY}).status_code == 403
     online.cookies.clear()
     assert not asked
@@ -190,13 +190,13 @@ def test_only_invited_people_get_in(online, monkeypatch):
     assert (reply.status_code, reply.headers["location"]) == (303, "/")
     assert "httponly" in reply.headers["set-cookie"].lower()
     assert ask(online)[-1]["step"] == "done"
-    monkeypatch.setattr(web, "INVITE", "a new secret")
+    monkeypatch.setattr(settings, "INVITE", "a new secret")
     assert online.post("/api/search", json={"story": STORY}).status_code == 403
 
 
 def test_one_browser_cannot_use_up_the_day(online, monkeypatch):
     fake(monkeypatch)
-    monkeypatch.setattr(web, "LIMIT_EACH", 1)
+    monkeypatch.setattr(settings, "LIMIT_EACH", 1)
     online.get("/join/open-sesame", follow_redirects=False)
     ask(online)
     reply = online.post("/api/search", json={"story": STORY})
@@ -207,12 +207,12 @@ def test_the_visitor_is_not_saved_with_the_story(online, monkeypatch):
     fake(monkeypatch)
     online.get("/join/open-sesame", follow_redirects=False)
     keep(online)
-    assert online.cookies[web.COOKIE].partition(".")[0] not in json.dumps(saved.File().all())
+    assert online.cookies[door.COOKIE].partition(".")[0] not in json.dumps(saved.File().all())
 
 
 def test_the_site_does_not_go_online_without_an_invite(monkeypatch):
     monkeypatch.setenv("K_SERVICE", "twice-told")
-    monkeypatch.setattr(web, "INVITE", "")
+    monkeypatch.setattr(settings, "INVITE", "")
     monkeypatch.setattr(web.uvicorn, "run", lambda *a, **k: pytest.fail("it is open to everyone"))
     with pytest.raises(SystemExit):
         web.main()
@@ -221,7 +221,7 @@ def test_the_site_does_not_go_online_without_an_invite(monkeypatch):
 @pytest.fixture
 def public(online, monkeypatch):
     """Open to everybody, and friends still have their invite."""
-    monkeypatch.setattr(web, "OPEN", True)
+    monkeypatch.setattr(settings, "OPEN", True)
     return online
 
 
@@ -244,7 +244,7 @@ def test_everybody_can_search_when_the_site_is_open(public, monkeypatch):
 
 def test_a_guest_has_fewer_searches_than_a_friend(public, monkeypatch):
     fake(monkeypatch)
-    monkeypatch.setattr(web, "GUEST_EACH", 1)
+    monkeypatch.setattr(settings, "GUEST_EACH", 1)
     ask(public)
     assert refused(public) == "you"
     assert refused(public, {"Authorization": "Bearer me.0000"}) == "you"  # a false pass is no pass
@@ -253,8 +253,8 @@ def test_a_guest_has_fewer_searches_than_a_friend(public, monkeypatch):
 
 def test_guests_leave_a_part_of_the_day_for_friends(public, monkeypatch):
     asked = fake(monkeypatch)
-    monkeypatch.setattr(web, "LIMIT", 10)
-    monkeypatch.setattr(web, "GUEST_EACH", 100)
+    monkeypatch.setattr(settings, "LIMIT", 10)
+    monkeypatch.setattr(settings, "GUEST_EACH", 100)
     for _ in range(7):
         ask(public)
     assert refused(public) == "full"
@@ -266,7 +266,7 @@ def test_guests_leave_a_part_of_the_day_for_friends(public, monkeypatch):
 
 def test_a_second_try_of_a_guest_stays_in_the_share_of_guests(public, monkeypatch):
     asked = fake(monkeypatch, error=ValueError("x"))
-    monkeypatch.setattr(web, "LIMIT", 2)  # one for guests
+    monkeypatch.setattr(settings, "LIMIT", 2)  # one for guests
     ask(public)
     assert len(asked) == 1
 
@@ -280,7 +280,7 @@ def test_friends_are_asked_too(public, monkeypatch):
 def test_guests_are_counted_by_the_address_that_google_adds(public, monkeypatch, capsys):
     fake(monkeypatch)
     monkeypatch.setenv("K_SERVICE", "twice-told")
-    monkeypatch.setattr(web, "GUEST_EACH", 1)
+    monkeypatch.setattr(settings, "GUEST_EACH", 1)
 
     def search_from(*path):
         reply = public.post("/api/search", json={"story": STORY}, headers={"X-Forwarded-For": ", ".join(path)})
@@ -295,37 +295,37 @@ def test_guests_are_counted_by_the_address_that_google_adds(public, monkeypatch,
     assert search_from("2001:db8:1:2:ffff::9") == 429  # the same home
     assert search_from("2001:db8:1:3::1") == 200
     assert search_from("nonsense") == 200 and search_from("") == 429
-    everything = json.dumps(saved.File().all()) + str(web.told) + capsys.readouterr().out
+    everything = json.dumps(saved.File().all()) + str(door.told) + capsys.readouterr().out
     assert "203.0.113" not in everything and "2001:db8" not in everything
 
 
 def test_yesterday_is_forgotten(public, monkeypatch):
     fake(monkeypatch)
-    web.told[("2020-01-01", "somebody")] = 5
+    door.told[("2020-01-01", "somebody")] = 5
     ask(public)
-    assert len(web.told) == 1 and "2020-01-01" not in str(web.told)
+    assert len(door.told) == 1 and "2020-01-01" not in str(door.told)
 
 
 def test_the_privacy_page_says_how_to_reach_us(client, monkeypatch):
-    monkeypatch.setattr(web, "CONTACT", "")
-    assert web.MAKER in web.with_contact("ask: {contact}")
-    monkeypatch.setattr(web, "CONTACT", "hello@example.com")
-    assert web.with_contact("ask: {contact}") == 'ask: <a href="mailto:hello@example.com">hello@example.com</a>'
-    monkeypatch.setattr(web, "CONTACT", '"><script>')
-    assert "<script" not in web.with_contact("ask: {contact}")
+    monkeypatch.setattr(settings, "CONTACT", "")
+    assert front.MAKER in front.with_contact("ask: {contact}")
+    monkeypatch.setattr(settings, "CONTACT", "hello@example.com")
+    assert front.with_contact("ask: {contact}") == 'ask: <a href="mailto:hello@example.com">hello@example.com</a>'
+    monkeypatch.setattr(settings, "CONTACT", '"><script>')
+    assert "<script" not in front.with_contact("ask: {contact}")
     if web.PRIVACY.exists():
         assert "{contact}" not in client.get("/privacy.html").text
 
 
 def test_hidden_books_are_not_in_the_numbers(monkeypatch, tmp_path):
-    monkeypatch.setattr(web, "DB_PATH", tmp_path / "books.db")
-    with sqlite3.connect(web.DB_PATH) as db:
+    monkeypatch.setattr(library, "DB_PATH", tmp_path / "books.db")
+    with sqlite3.connect(library.DB_PATH) as db:
         db.execute("CREATE TABLE passages (book_id)")
         db.executemany("INSERT INTO passages VALUES (?)", [(1,), (1,), (2,), (16,)])
-    monkeypatch.setattr(web, "HIDDEN", {16: "why"})
-    assert web.library() == (3, 2)
-    monkeypatch.setattr(web, "HIDDEN", {})
-    assert web.library() == (4, 3)
+    monkeypatch.setattr(front, "HIDDEN", {16: "why"})
+    assert front.library_size() == (3, 2)
+    monkeypatch.setattr(front, "HIDDEN", {})
+    assert front.library_size() == (4, 3)
 
 
 PAGE = "https://somebody.example/library/"
@@ -334,7 +334,7 @@ PAGE = "https://somebody.example/library/"
 @pytest.fixture
 def apart(online, monkeypatch):
     """The page is at another address than the server."""
-    monkeypatch.setattr(web, "PAGE_URL", PAGE)
+    monkeypatch.setattr(settings, "PAGE_URL", PAGE)
     web.origins.append("https://somebody.example")
     yield online
     web.origins.remove("https://somebody.example")
@@ -352,9 +352,9 @@ def test_a_page_elsewhere_changes_its_invite_for_a_pass(apart, monkeypatch):
     headers = {"Authorization": f"Bearer {card}"}
     assert apart.post("/api/join", json={}, headers=headers).json() == {"pass": card, "guest": False}
     assert apart.post("/api/search", json={"story": STORY}, headers=headers).status_code == 200
-    monkeypatch.setattr(web, "LIMIT_EACH", 1)
+    monkeypatch.setattr(settings, "LIMIT_EACH", 1)
     assert apart.post("/api/search", json={"story": STORY}, headers=headers).json()["detail"] == "you"
-    monkeypatch.setattr(web, "INVITE", "a new secret")
+    monkeypatch.setattr(settings, "INVITE", "a new secret")
     assert apart.post("/api/join", json={}, headers=headers).status_code == 403
 
 
@@ -378,7 +378,7 @@ def test_old_links_lead_to_the_page(apart):
     assert goes_to("/") == (303, PAGE)  # no invite, so none is given away
     assert goes_to("/join/wrong") == (403, None)
     assert goes_to("/join/open-sesame") == (303, f"{PAGE}#open-sesame")
-    apart.cookies.set(web.COOKIE, web.signed("me"))
+    apart.cookies.set(door.COOKIE, door.signed("me"))
     assert goes_to("/") == (303, f"{PAGE}#open-sesame")
 
 
@@ -428,19 +428,19 @@ def test_other_websites_cannot_use_the_search(client, monkeypatch):
 
 
 def test_page_is_marked_live_with_the_real_numbers():
-    html = web.connect('<html><body class="x"><p>body</p></body></html>', 23516, 100)
+    html = front.connect('<html><body class="x"><p>body</p></body></html>', 23516, 100)
     assert '<body data-live="true" data-scenes="23516" data-books="100" data-unit="books" class="x">' in html
     assert html.count("data-live") == 1
 
 
 def test_statistics_only_with_a_real_id(monkeypatch):
     page = "<html><head></head><body></body></html>"
-    assert "umami" not in web.connect(page, 1, 1)
-    monkeypatch.setattr(web, "UMAMI", "0b1e0000-1111-2222-3333-444455556666")
-    assert 'data-website-id="0b1e0000-1111-2222-3333-444455556666"></script>\n</head>' in web.connect(page, 1, 1)
-    assert "<script async" in web.connect(page, 1, 1)  # a slow Umami must not hold up the page
-    monkeypatch.setattr(web, "UMAMI", '"><script>')
-    assert "<script" not in web.connect(page, 1, 1)
+    assert "umami" not in front.connect(page, 1, 1)
+    monkeypatch.setattr(settings, "UMAMI", "0b1e0000-1111-2222-3333-444455556666")
+    assert 'data-website-id="0b1e0000-1111-2222-3333-444455556666"></script>\n</head>' in front.connect(page, 1, 1)
+    assert "<script async" in front.connect(page, 1, 1)  # a slow Umami must not hold up the page
+    monkeypatch.setattr(settings, "UMAMI", '"><script>')
+    assert "<script" not in front.connect(page, 1, 1)
 
 
 @pytest.mark.skipif(not web.PAGE.exists(), reason="the page is not in git")
@@ -459,7 +459,7 @@ def test_page_has_every_element_the_scripts_use(needed):
 
 @pytest.mark.skipif(not web.PAGE.exists(), reason="the page is not in git")
 def test_page_and_its_files_are_served(client, monkeypatch):
-    monkeypatch.setattr(web, "library", lambda: (23516, 100))
+    monkeypatch.setattr(web, "library_size", lambda: (23516, 100))
     assert 'data-live="true"' in client.get("/").text
     for path in ["/js/main.js", "/css/base.css", "/css/extras.css", "/data/examples.json", "/assets/characters/mori.webp"]:
         reply = client.get(path)
@@ -470,8 +470,8 @@ def test_page_and_its_files_are_served(client, monkeypatch):
 
 @pytest.mark.parametrize("position, before, after", [(1, False, True), (2, True, True), (3, True, False)])
 def test_a_scene_says_if_the_chapter_goes_on(monkeypatch, tmp_path, position, before, after):
-    monkeypatch.setattr(web, "DB_PATH", tmp_path / "books.db")
-    with sqlite3.connect(web.DB_PATH) as db:
+    monkeypatch.setattr(library, "DB_PATH", tmp_path / "books.db")
+    with sqlite3.connect(library.DB_PATH) as db:
         db.execute("CREATE TABLE passages (book_id, chapter, position)")
         db.executemany("INSERT INTO passages VALUES (1, 1, ?)", [(1,), (2,), (3,)])
     scene = web.show(SCENE | {"position": position, "grade": 3, "reason": "r", "quote": "One."})

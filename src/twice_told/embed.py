@@ -7,7 +7,6 @@ only the first 2,048 tokens of a scene.
 """
 
 import hashlib
-import sqlite3
 import sys
 from collections.abc import Callable
 from concurrent.futures import ThreadPoolExecutor
@@ -16,9 +15,8 @@ from pathlib import Path
 
 import numpy as np
 
-from twice_told.clean import DB_PATH
-from twice_told.download import ROOT
-from twice_told.scenes import gemini, with_retries
+from twice_told.gemini import gemini, short_code, with_retries
+from twice_told.library import ROOT, open_db
 
 VECTORS = ROOT / "data" / "vectors"
 MODEL = "gemini-embedding-2"
@@ -73,10 +71,14 @@ def normalize(vectors: np.ndarray) -> np.ndarray:
     return (vectors / np.linalg.norm(vectors, axis=1, keepdims=True)).astype(np.float32)
 
 
+def shorten(vectors: np.ndarray, dimensions: int) -> np.ndarray:
+    """Keep the first numbers only. The model puts the most important ones there."""
+    return normalize(vectors[:, :dimensions])
+
+
 def load_passages() -> tuple[list[int], list[str]]:
-    db = sqlite3.connect(DB_PATH)
-    rows = db.execute("SELECT id, text FROM passages ORDER BY id").fetchall()
-    db.close()
+    with open_db() as db:
+        rows = db.execute("SELECT id, text FROM passages ORDER BY id").fetchall()
     return [i for i, _ in rows], [text for _, text in rows]
 
 
@@ -93,13 +95,13 @@ def embed_saved(
     Every vector is saved under a code of its text, never under its place in the list, which
     changes when books are added.
     """
-    keys = [hashlib.sha256(text.encode()).hexdigest()[:20] for text in texts]
+    keys = [short_code(text) for text in texts]
     known = {}
     if path.exists():
         saved = np.load(path)
         if "keys" in saved.files:
-            known = dict(zip(saved["keys"].tolist(), saved["vectors"]))
-    new = {k: t for k, t in zip(keys, texts) if k not in known}
+            known = dict(zip(saved["keys"].tolist(), saved["vectors"], strict=True))
+    new = {k: t for k, t in zip(keys, texts, strict=True) if k not in known}
     print(f"{len(texts)} texts, {len(new)} new", flush=True)
     # Save in parts, so a stopped run goes on where it was. Similar lengths go together.
     parts = VECTORS / "parts" / path.stem
@@ -107,11 +109,11 @@ def embed_saved(
     order = sorted(new, key=lambda k: (len(new[k]), k))
     for start in range(0, len(order), PART):
         chunk = order[start : start + PART]
-        part = parts / f"{hashlib.sha256(''.join(chunk).encode()).hexdigest()[:20]}.npy"
+        part = parts / f"{short_code(''.join(chunk))}.npy"
         if not part.exists():
             np.save(part, embed([new[k] for k in chunk], "document"))
             print(f"{start + len(chunk)}/{len(order)} embedded", flush=True)
-        known |= zip(chunk, np.load(part))
+        known |= zip(chunk, np.load(part), strict=True)
     unfinished = path.with_suffix(".new.npz")  # a stopped save must not damage the old file
     np.savez(
         unfinished, ids=np.array(ids), keys=np.array(keys), vectors=np.array([known[k] for k in keys])

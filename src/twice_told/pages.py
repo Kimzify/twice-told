@@ -5,7 +5,7 @@
 With more than one server, the page asks them in this order and uses the first that answers.
 
 deploy/page.sh does this and puts the result online. GitHub Pages can only hand out files, so what the
-server writes into the page (web.py: connect) is written here once, and is as old as the last publish.
+server writes into the page (front.py: connect) is written here once, and is as old as the last publish.
 
 Browsers keep the files of GitHub Pages for 10 minutes. The code is therefore in a folder named after its
 content, so a browser never mixes old and new files. The folder of the last version stays, for browsers
@@ -16,18 +16,24 @@ While the site is open to everybody, the pages to read are made too (reading.py)
 
 import hashlib
 import json
-import os
 import re
 import shutil
 import sys
 from html import escape
 from pathlib import Path
 
-from twice_told import reading
+from twice_told import reading, settings
+from twice_told.front import (
+    APP,
+    PAGE,
+    PRIVACY,
+    connect,
+    library_size,
+    statistics,
+    with_contact,
+)
 from twice_told.pack import SKIP
-from twice_told.web import APP, OPEN, PAGE, PAGE_URL, PRIVACY, connect, library, statistics, with_contact
 
-GOOGLE = os.environ.get("GOOGLE_SITE_VERIFICATION", "")  # shows Google Search Console that the page is ours
 HIDE = '<meta name="robots" content="noindex, nofollow">'
 # Bing and others read a file with this name before they believe that a message about new pages is from us
 # (https://www.indexnow.org). It is no secret: everybody can see it. deploy/page.sh sends the message.
@@ -64,30 +70,30 @@ def version(app: Path) -> str:
 
 def introduce(html: str, books: int) -> str:
     """What search engines and messengers show about the page. While the site is only for invited people, they must stay away."""
-    if not (OPEN and PAGE_URL):
+    if not (settings.OPEN and settings.PAGE_URL):
         return HIDE
     title = re.search(r"<title>(.*?)</title>", html).group(1)
     about = f"Write a true story from your life, in any language, and read the scenes from {books} classic books where somebody lives through something similar. Free, without an account."
-    picture = f"{PAGE_URL}assets/preview.jpg"
+    picture = f"{settings.PAGE_URL}assets/preview.jpg"
     facts = {
-        "@context": "https://schema.org", "@type": "WebApplication", "name": "Twice Told", "url": PAGE_URL,
+        "@context": "https://schema.org", "@type": "WebApplication", "name": "Twice Told", "url": settings.PAGE_URL,
         "description": about, "image": picture, "applicationCategory": "EntertainmentApplication",
         "operatingSystem": "Any", "isAccessibleForFree": True, "offers": {"@type": "Offer", "price": 0, "priceCurrency": "EUR"},
     }  # fmt: skip
     tags = {
-        "og:type": "website", "og:site_name": "Twice Told", "og:url": PAGE_URL, "og:title": title, "og:description": about,
+        "og:type": "website", "og:site_name": "Twice Told", "og:url": settings.PAGE_URL, "og:title": title, "og:description": about,
         "og:image": picture, "og:image:width": "1280", "og:image:height": "672",
         "og:image:alt": "A painted library with a wooden sign that says Twice Told, and eight small characters below it",
     }  # fmt: skip
     lines = [
         f'<meta name="description" content="{about}">',
-        f'<link rel="canonical" href="{escape(PAGE_URL)}">',
+        f'<link rel="canonical" href="{escape(settings.PAGE_URL)}">',
         *(f'<meta property="{name}" content="{escape(text)}">' for name, text in tags.items()),
         '<meta name="twitter:card" content="summary_large_image">',
         f'<script type="application/ld+json">{json.dumps(facts)}</script>',
     ]
-    if GOOGLE:
-        lines.append(f'<meta name="google-site-verification" content="{escape(GOOGLE)}">')
+    if settings.GOOGLE:
+        lines.append(f'<meta name="google-site-verification" content="{escape(settings.GOOGLE)}">')
     return "\n  ".join(lines)
 
 
@@ -95,7 +101,7 @@ def published(html: str, folder: str, server: str, scenes: int, books: int) -> s
     """The page for another address: where the server is, and where the code is."""
     html = connect(html, scenes, books)
     html = html.replace(PREVIEW_NOTE, LIVE_NOTE)
-    if OPEN and PAGE_URL:
+    if settings.OPEN and settings.PAGE_URL:
         html = html.replace('id="read" href="scenes/" hidden', 'id="read" href="scenes/"', 1)
         html = html.replace("</body>", f"  {reading.without_script(scenes, books)}\n</body>", 1)
     html = html.replace("<body ", f'<body data-server="{server}" ', 1)
@@ -125,8 +131,8 @@ def build(app: Path, out: Path, server: str, size: tuple[int, int]) -> str:
         shutil.rmtree(out / part, ignore_errors=True)
     for name in ("sitemap.xml", "llms.txt", f"{INDEXNOW}.txt"):
         (out / name).unlink(missing_ok=True)
-    if OPEN and PAGE_URL:
-        reading.write(app, out, PAGE_URL, size[0], statistics())
+    if settings.OPEN and settings.PAGE_URL:
+        reading.write(app, out, settings.PAGE_URL, size[0], statistics())
         (out / f"{INDEXNOW}.txt").write_text(INDEXNOW, encoding="utf-8")
     (out / "README.md").write_text(README, encoding="utf-8")
     (out / ".nojekyll").touch()  # GitHub must hand out the files as they are
@@ -140,7 +146,7 @@ def main() -> None:
     # The folder is emptied in part, so it must be the one made for this.
     if not (out / ".git").exists():
         raise SystemExit(f"{out} is not a copy of the repository of the page")
-    print(f"{out}: {build(APP, out, ' '.join(servers), library())}")
+    print(f"{out}: {build(APP, out, ' '.join(servers), library_size())}")
 
 
 if __name__ == "__main__":

@@ -5,7 +5,7 @@ import sys
 
 import numpy as np
 
-from twice_told.embed import MODEL, VECTORS, embed, load_vectors, normalize, version
+from twice_told.embed import MODEL, VECTORS, embed, load_vectors, shorten, version
 from twice_told.make_eval import STORIES
 
 KS = (1, 10, 30)
@@ -30,11 +30,6 @@ def recall(ranks: np.ndarray, k: int) -> float:
 def mrr(ranks: np.ndarray) -> float:
     """1 if the right scene is always first, 0.5 if it is always second, and so on."""
     return float((1 / ranks).mean())
-
-
-def shorten(vectors: np.ndarray, dimensions: int) -> np.ndarray:
-    """Keep the first numbers only. The model puts the most important ones there."""
-    return normalize(vectors[:, :dimensions])
 
 
 def load_queries(

@@ -4,14 +4,13 @@ The model returns scene numbers, grades, reasons and a quote for the picture to 
 says where to look: the words that are shown are cut from our own text, so the model cannot change them.
 """
 
-import json
 import random
 import re
 import time
 from collections.abc import Callable
 from dataclasses import dataclass
 
-from twice_told.scenes import gemini
+from twice_told.gemini import ask_now
 
 MODEL = "gemini-3.8-flash"  # chosen by comparing, see COMPARISONS.md
 BEST = 10  # the model orders this many, the others keep the order of the search
@@ -76,25 +75,8 @@ class Reply:
 
 def ask_gemini(text: str, model: str) -> Reply:
     started = time.monotonic()
-    reply = gemini().interactions.create(
-        model=model,
-        system_instruction=PROMPT,
-        input=text,
-        response_format={"type": "text", "mime_type": "application/json", "schema": SCHEMA},
-        generation_config={"thinking_level": "low"},
-        store=False,
-        timeout=120,
-    )
-    if reply.status != "completed" or not reply.output_text:
-        raise ValueError(f"{model} gave no answer (status: {reply.status})")
-    usage = reply.usage
-    return Reply(
-        json.loads(reply.output_text)["best"],
-        usage.total_input_tokens or 0,
-        # Thinking is billed as output.
-        (usage.total_output_tokens or 0) + (usage.total_thought_tokens or 0),
-        time.monotonic() - started,
-    )
+    answer, tokens = ask_now(text, model, PROMPT, SCHEMA)
+    return Reply(answer["best"], **tokens, seconds=time.monotonic() - started)
 
 
 def question(story: str, scenes: list[dict]) -> str:

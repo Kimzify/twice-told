@@ -3,7 +3,7 @@ import sqlite3
 import pytest
 from fastapi.testclient import TestClient
 
-from twice_told import pack, review, saved
+from twice_told import library, pack, review, saved
 
 
 def row(letter, shown=2, marks=None, votes=None, failed=""):
@@ -33,7 +33,7 @@ def test_the_numbers_count_only_what_is_known():
 def client(monkeypatch, tmp_path):
     monkeypatch.setattr(saved, "FILE", tmp_path / "searches.db")
     monkeypatch.setattr(review, "store", saved.File)
-    monkeypatch.setattr(review, "DB_PATH", tmp_path / "none.db")
+    monkeypatch.setattr(library, "DB_PATH", tmp_path / "none.db")
     saved.File().add(row("a"))
     return TestClient(review.app, base_url="http://127.0.0.1:8010")
 

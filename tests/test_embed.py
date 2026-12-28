@@ -1,7 +1,7 @@
 import numpy as np
 
 from twice_told import embed
-from twice_told.download import in_order
+from twice_told.library import in_order
 
 
 def test_only_new_texts_are_embedded_and_every_vector_stays_with_its_text(tmp_path, monkeypatch):

@@ -5,10 +5,19 @@ from functools import cache
 
 import pytest
 
-from twice_told import scenes
+from twice_told import gemini, library, scenes
 from twice_told.clean import SCENE_BREAK
 from twice_told.prices import PRICES
-from twice_told.scenes import MAX_WORDS, cut, find_all, find_starts, load_chapters, number, save, words
+from twice_told.scenes import (
+    MAX_WORDS,
+    cut,
+    find_all,
+    find_starts,
+    load_chapters,
+    number,
+    save,
+    words,
+)
 
 
 def para(n: int, name: str = "w") -> str:
@@ -22,7 +31,7 @@ def reply(*starts: int) -> dict:
 @pytest.fixture(autouse=True)
 def answers(tmp_path, monkeypatch):
     monkeypatch.setattr(scenes, "ANSWERS", tmp_path)
-    monkeypatch.setattr(scenes, "FLEX_WAITS", (0, 0))
+    monkeypatch.setattr(gemini, "FLEX_WAITS", (0, 0))
     for made_up in ("m", "m1", "m2"):
         monkeypatch.setitem(PRICES, made_up, (0, 0))
 
@@ -116,9 +125,9 @@ def test_threads_starting_together_share_one_client(monkeypatch):
         made.append(1)
         return object()
 
-    monkeypatch.setattr(scenes, "make_client", slow_client)
+    monkeypatch.setattr(gemini, "make_client", slow_client)
     with ThreadPoolExecutor(8) as pool:
-        list(pool.map(lambda _: scenes.gemini(), range(8)))
+        list(pool.map(lambda _: gemini.gemini(), range(8)))
     assert len(made) == 1
 
 
@@ -130,7 +139,7 @@ def test_refusal_is_not_asked_again_and_is_reported(name):
 
 
 def test_a_blocked_chapter_is_one_scene_and_not_a_failure():
-    ask, calls = failing([scenes.Blocked("refused")])
+    ask, calls = failing([gemini.Blocked("refused")])
     answers, failures, dollars = find_all({(1, 1): ["A.", "B."]}, ask)
     assert len(calls) == 1 and not failures and dollars == 0
     assert list(answers[1, 1].starts) == [1]
@@ -169,7 +178,7 @@ def test_scenes_are_saved_in_order():
     assert rows.fetchall() == [(7, 1, 1, 200, "a"), (7, 1, 2, 200, "b"), (7, 2, 1, 200, "c")]
 
 
-@pytest.mark.skipif(not scenes.DB_PATH.exists(), reason="needs the book database")
+@pytest.mark.skipif(not library.DB_PATH.exists(), reason="needs the book database")
 def test_no_word_of_a_real_book_is_lost_or_moved():
     for _, paragraphs in load_chapters(64317):
         pieces = cut(paragraphs, set(range(1, len(paragraphs), 7)))

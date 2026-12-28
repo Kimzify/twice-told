@@ -6,7 +6,6 @@ only one copy of it. The scene's id is the same in both.
 """
 
 import os
-import sqlite3
 import time
 from functools import cache
 
@@ -14,9 +13,8 @@ import numpy as np
 from qdrant_client import QdrantClient, models
 
 from twice_told.cards import load_card_vectors, vectors_path
-from twice_told.clean import DB_PATH
-from twice_told.embed import load_vectors
-from twice_told.evaluate import shorten
+from twice_told.embed import load_vectors, shorten
+from twice_told.library import open_db
 
 URL = os.environ.get("QDRANT_URL", "http://127.0.0.1:6333")
 DIMENSIONS = 1536
@@ -33,13 +31,11 @@ def qdrant() -> QdrantClient:
 
 def load_facts() -> dict[int, dict]:
     """What we want to filter by or show, for every scene."""
-    db = sqlite3.connect(DB_PATH)
-    db.row_factory = sqlite3.Row
-    rows = db.execute(
-        "SELECT p.id, p.book_id, b.title, b.author, b.language, p.chapter, p.position, p.words "
-        "FROM passages p JOIN books b ON b.id = p.book_id"
-    ).fetchall()
-    db.close()
+    with open_db() as db:
+        rows = db.execute(
+            "SELECT p.id, p.book_id, b.title, b.author, b.language, p.chapter, p.position, p.words "
+            "FROM passages p JOIN books b ON b.id = p.book_id"
+        ).fetchall()
     return {row["id"]: {k: row[k] for k in row.keys() if k != "id"} for row in rows}
 
 
@@ -79,7 +75,7 @@ def build(
     client.create_payload_index(COLLECTION, "language", models.PayloadSchemaType.KEYWORD)
     client.create_payload_index(COLLECTION, "book_id", models.PayloadSchemaType.INTEGER)
     cards: dict[int, list] = {}
-    for i, vector in zip(card_ids.tolist(), shorten(card_vectors, DIMENSIONS).tolist()):
+    for i, vector in zip(card_ids.tolist(), shorten(card_vectors, DIMENSIONS).tolist(), strict=True):
         cards.setdefault(i, []).append(vector)
     texts = shorten(vectors, DIMENSIONS).tolist()
     client.upload_points(
@@ -91,7 +87,7 @@ def build(
                 vector={"text": text} | ({"card": cards[i]} if i in cards else {}),
                 payload=facts[i],
             )
-            for i, text in zip(ids.tolist(), texts)
+            for i, text in zip(ids.tolist(), texts, strict=True)
         ),
         batch_size=128,
         wait=True,

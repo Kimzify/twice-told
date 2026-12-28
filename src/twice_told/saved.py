@@ -15,7 +15,7 @@ from contextlib import closing
 from datetime import UTC, datetime, timedelta
 from functools import cache
 
-from twice_told.download import ROOT
+from twice_told.library import ROOT
 
 FILE = ROOT / "data" / "searches.db"  # personal stories: data/ is not in git, keep it that way
 KEEP_DAYS = 180  # the page promises 6 months
@@ -28,6 +28,12 @@ def now() -> datetime:
 def key(scene: int | None) -> str:
     """The name of a shown scene in votes and marks. None: nothing was shown."""
     return "none" if scene is None else f"scene{scene + 1}"
+
+
+def has_scene(search: dict, scene: int | None) -> bool:
+    """Can this scene get a vote or a mark? None is only right when nothing was shown."""
+    shown = len(search["shown"])
+    return shown == 0 if scene is None else 0 <= scene < shown
 
 
 def stamped(row: dict) -> dict:

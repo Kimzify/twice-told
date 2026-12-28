@@ -3,8 +3,8 @@ import json
 import pytest
 from fastapi.testclient import TestClient
 
-from twice_told import constants, saved, scenes, web
-from twice_told.clean import DB_PATH
+from twice_told import constants, gemini, saved, settings, web
+from twice_told.library import DB_PATH
 from twice_told.rerank import from_book
 
 pytestmark = pytest.mark.skipif(not DB_PATH.exists(), reason="needs the books")
@@ -14,9 +14,9 @@ def test_a_test_search_never_reaches_gemini(monkeypatch, tmp_path):
     def paid():
         raise AssertionError("Gemini was asked")
 
-    monkeypatch.setattr(scenes, "make_client", paid)
+    monkeypatch.setattr(gemini, "make_client", paid)
     monkeypatch.setattr(saved, "FILE", tmp_path / "searches.db")
-    monkeypatch.setattr(web, "INVITE", "")
+    monkeypatch.setattr(settings, "INVITE", "")
     for name in ("search", "rerank", "store"):  # so that they are put back after the test
         monkeypatch.setattr(web, name, getattr(web, name))
     web.use_constants()
@@ -37,7 +37,7 @@ def test_the_quotes_are_in_the_scenes():
 @pytest.mark.parametrize("name", ["K_SERVICE", "INVITE"])
 def test_invited_people_never_get_constants(monkeypatch, name):
     monkeypatch.setattr(web.sys, "argv", ["web", "--test"])
-    monkeypatch.setattr(web, "INVITE", "secret" if name == "INVITE" else "")
+    monkeypatch.setattr(settings, "INVITE", "secret" if name == "INVITE" else "")
     if name == "K_SERVICE":
         monkeypatch.setenv(name, "x")
     monkeypatch.setattr(web.uvicorn, "run", lambda *a, **k: pytest.fail("it started"))

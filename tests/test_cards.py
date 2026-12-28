@@ -1,8 +1,8 @@
 from datetime import date
 
 from twice_told import cards
+from twice_told.gemini import Blocked
 from twice_told.prices import price
-from twice_told.scenes import Blocked
 
 
 def test_a_card_is_asked_for_once(tmp_path, monkeypatch):

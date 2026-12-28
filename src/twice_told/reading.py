@@ -16,14 +16,15 @@ The subjects are in reading.json. Every quote there must be in the scene with th
 
 import json
 import re
+from dataclasses import dataclass
 from html import escape
-from itertools import groupby
+from itertools import cycle, groupby
 from pathlib import Path
 
-from twice_told.download import ROOT
+from twice_told.library import ROOT, load_books
 from twice_told.search import HIDDEN
 
-READING, BOOKS = ROOT / "reading.json", ROOT / "books.json"
+READING = ROOT / "reading.json"
 TEMPLATE = "reading.html"  # in design/app
 BOOK_PAGE = "https://www.gutenberg.org/ebooks/{}"
 FRIENDS = ["mori", "folio", "pip", "luma", "nook", "nova", "inki"]  # one stands next to each title
@@ -43,7 +44,7 @@ TRY = """    <aside class="try">
 
 
 def books() -> list[dict]:
-    return [book for book in json.loads(BOOKS.read_text(encoding="utf-8")) if book["id"] not in HIDDEN]
+    return [book for book in load_books() if book["id"] not in HIDDEN]
 
 
 def family_name(book: dict) -> str:
@@ -74,84 +75,61 @@ def questions(scenes: int, count: int) -> list[tuple[str, str]]:
     ]  # fmt: skip
 
 
-def write(app: Path, out: Path, url: str, scenes: int, extra: str = "") -> list[str]:
-    """Make all the pages in `out`. `extra` goes into the head of each one. Gives back the address of every page."""
-    template = (app / TEMPLATE).read_text(encoding="utf-8")
-    data = json.loads(READING.read_text(encoding="utf-8"))
-    themes, library = data["themes"], books()
-    subject = {f"scenes/{theme['slug']}/": theme for theme in themes}
-    made = []
+@dataclass
+class Page:
+    path: str  # such as "scenes/homesickness/"
+    title: str
+    about: str  # what search engines show below the title
+    heading: str
+    body: str  # {root} in it becomes the way back to the first page
+    parents: tuple[tuple[str, str], ...] = ()  # the pages between the first page and this one: name and path
 
-    def page(path: str, title: str, about: str, heading: str, body: str, parents: tuple = (), ask: bool = True) -> None:
-        root, address = "../" * path.count("/"), url + path
-        trail = [("Twice Told", url), *parents, (heading, address)]
-        crumbs = {
-            "@context": "https://schema.org", "@type": "BreadcrumbList",
-            "itemListElement": [{"@type": "ListItem", "position": n, "name": name, "item": to} for n, (name, to) in enumerate(trail, 1)],
-        }  # fmt: skip
-        tags = {
-            "og:type": "article", "og:site_name": "Twice Told", "og:url": address, "og:title": heading,
-            "og:description": about, "og:image": f"{url}assets/preview.jpg",
-        }  # fmt: skip
-        lines = [
-            f'<meta name="description" content="{escape(about)}">',
-            f'<link rel="canonical" href="{escape(address)}">',
-            *(f'<meta property="{name}" content="{escape(text)}">' for name, text in tags.items()),
-            '<meta name="twitter:card" content="summary_large_image">',
-            f'<script type="application/ld+json">{json.dumps(crumbs)}</script>',
-            *([extra] if extra else []),
-        ]
-        parts = {
-            "title": escape(title), "tags": "\n  ".join(lines), "root": root, "heading": escape(heading),
-            "friend": FRIENDS[len(made) % len(FRIENDS)],
-            "body": body.replace("{root}", root) + ("\n" + TRY.format(books=len(library), root=root) if ask else ""),
-        }  # fmt: skip
-        # Only the names above: the styles in the template have curly brackets of their own.
-        html = re.sub(r"\{(title|tags|root|heading|friend|body)\}", lambda m: parts[m[1]], template)
-        file = out / path / "index.html"
-        file.parent.mkdir(parents=True, exist_ok=True)
-        file.write_text(html, encoding="utf-8")
-        made.append(address)
 
-    def links(leave_out: str = "") -> str:
-        lines = (
-            f'      <li><a href="{{root}}{path}">Scenes about {escape(t["name"])}</a><small>{escape(t["short"])}</small></li>'
-            for path, t in subject.items()
-            if path != leave_out
-        )
-        return '    <ul class="list">\n' + "\n".join(lines) + "\n    </ul>"
-
-    page(
+def scenes_page(themes: list[dict]) -> Page:
+    links = "\n".join(
+        f'      <li><a href="{{root}}scenes/{t["slug"]}/">Scenes about {escape(t["name"])}</a><small>{escape(t["short"])}</small></li>'
+        for t in themes
+    )
+    return Page(
         "scenes/", "Scenes from classic books, by what happens in them | Twice Told",
         f"Real scenes from classic books, by life experience: {', '.join(t['name'] for t in themes[:4])} and more. Each with the author’s own words.",
         "Scenes from classic books, by what people go through",
         "    <p>Most lists of books are sorted by author or by century. This one is sorted by what happens to people. "
-        "Each page has a few scenes about one experience, with the author’s own words.</p>\n" + links(),
+        "Each page has a few scenes about one experience, with the author’s own words.</p>\n"
+        f'    <ul class="list">\n{links}\n    </ul>',
     )  # fmt: skip
-    for path, theme in subject.items():
-        body = [f"    <p>{escape(theme['intro'])}</p>"]
-        for scene in theme["scenes"]:
-            body.append(
-                f"    <section>\n      <h2>{escape(scene['title'])}</h2>\n"
-                f'      <p class="by">{escape(scene["author"])}, {escape(scene["where"])}</p>\n'
-                f"      <p>{escape(scene['about'])}</p>\n      <blockquote>{quoted(scene['quote'])}</blockquote>\n"
-                f'      <p><a href="{BOOK_PAGE.format(scene["book"])}">Read {escape(scene["title"])} at Project Gutenberg</a></p>\n    </section>'
-            )
-        # The next three subjects, in a circle, so that every page is linked from others.
-        place = themes.index(theme)
-        more = [themes[(place + n) % len(themes)] for n in range(1, 4) if n < len(themes)]
-        near = ", ".join(f'<a href="{{root}}scenes/{t["slug"]}/">{escape(t["name"])}</a>' for t in more)
-        body.append(f'    <h2>More scenes</h2>\n    <p>About {near}, or <a href="{{root}}scenes/">all subjects</a>.</p>' if more else "")
-        page(
-            path, f"Scenes about {theme['name']} in classic books | Twice Told", theme["about"],
-            f"Scenes about {theme['name']} in classic books", "\n".join(body), (("Scenes", f"{url}scenes/"),),
-        )  # fmt: skip
 
+
+def theme_page(themes: list[dict], place: int) -> Page:
+    """A few scenes about one subject."""
+    theme = themes[place]
+    body = [f"    <p>{escape(theme['intro'])}</p>", *map(scene_section, theme["scenes"])]
+    # The next three subjects, in a circle, so that every page is linked from others.
+    more = [themes[(place + n) % len(themes)] for n in range(1, 4) if n < len(themes)]
+    near = ", ".join(f'<a href="{{root}}scenes/{t["slug"]}/">{escape(t["name"])}</a>' for t in more)
+    body.append(f'    <h2>More scenes</h2>\n    <p>About {near}, or <a href="{{root}}scenes/">all subjects</a>.</p>' if more else "")
+    heading = f"Scenes about {theme['name']} in classic books"
+    return Page(
+        f"scenes/{theme['slug']}/", f"{heading} | Twice Told", theme["about"], heading, "\n".join(body), (("Scenes", "scenes/"),)
+    )
+
+
+def scene_section(scene: dict) -> str:
+    return (
+        f"    <section>\n      <h2>{escape(scene['title'])}</h2>\n"
+        f'      <p class="by">{escape(scene["author"])}, {escape(scene["where"])}</p>\n'
+        f"      <p>{escape(scene['about'])}</p>\n      <blockquote>{quoted(scene['quote'])}</blockquote>\n"
+        f'      <p><a href="{BOOK_PAGE.format(scene["book"])}">Read {escape(scene["title"])} at Project Gutenberg</a></p>\n    </section>'
+    )
+
+
+def books_page(library: list[dict], scenes: int) -> Page:
+    """All the books, by author."""
     shelves = []
     for author, theirs in groupby(sorted(library, key=lambda b: (family_name(b), b["author"], b["title"])), lambda b: b["author"]):
         items = "".join(f'<li><a href="{BOOK_PAGE.format(b["id"])}">{escape(b["title"])}</a></li>' for b in theirs)
         shelves.append(f'    <h2>{escape(author)}</h2>\n    <ul class="books">{items}</ul>')
-    page(
+    return Page(
         "books/", f"The {len(library)} classic books in the library | Twice Told",
         f"All {len(library)} classic books that Twice Told searches for a scene like your own story, by author, with links to read them for free.",
         f"The {len(library)} books in the library",
@@ -159,10 +137,12 @@ def write(app: Path, out: Path, url: str, scenes: int, extra: str = "") -> list[
         "diaries and memoirs. Each link goes to the whole book at Project Gutenberg, free to read.</p>\n" + "\n".join(shelves),
     )  # fmt: skip
 
-    answers = questions(scenes, len(library))
-    page(
+
+def about_page(answers: list[tuple[str, str]], count: int) -> Page:
+    """How it works, with the answers to common questions."""
+    return Page(
         "about/", "How Twice Told works: find a book scene like your own story",
-        f"Twice Told finds scenes in {len(library)} classic books that are like a true story from your life. How the search works, which languages, and what happens to your story.",
+        f"Twice Told finds scenes in {count} classic books that are like a true story from your life. How the search works, which languages, and what happens to your story.",
         "How Twice Told works",
         "    <p>Twice Told is a free website that finds your own story in a classic book. One person makes it, and the "
         f'<a href="{CODE}">code is open</a>.</p>\n'
@@ -171,11 +151,65 @@ def write(app: Path, out: Path, url: str, scenes: int, extra: str = "") -> list[
         "The subjects and scenes on those pages were chosen with the help of AI, which also wrote the short introductions. The quotes are the authors’ own words.</p>",
     )  # fmt: skip
 
+
+def head(page: Page, url: str, extra: str) -> str:
+    """What search engines and messengers read about a page."""
+    address = url + page.path
+    trail = [("Twice Told", url), *((name, url + path) for name, path in page.parents), (page.heading, address)]
+    crumbs = {
+        "@context": "https://schema.org", "@type": "BreadcrumbList",
+        "itemListElement": [{"@type": "ListItem", "position": n, "name": name, "item": to} for n, (name, to) in enumerate(trail, 1)],
+    }  # fmt: skip
+    tags = {
+        "og:type": "article", "og:site_name": "Twice Told", "og:url": address, "og:title": page.heading,
+        "og:description": page.about, "og:image": f"{url}assets/preview.jpg",
+    }  # fmt: skip
+    lines = [
+        f'<meta name="description" content="{escape(page.about)}">',
+        f'<link rel="canonical" href="{escape(address)}">',
+        *(f'<meta property="{name}" content="{escape(text)}">' for name, text in tags.items()),
+        '<meta name="twitter:card" content="summary_large_image">',
+        f'<script type="application/ld+json">{json.dumps(crumbs)}</script>',
+    ]
+    return "\n  ".join([*lines, extra] if extra else lines)
+
+
+def render(page: Page, template: str, url: str, friend: str, books: int, extra: str) -> str:
+    """The whole page. `friend` stands next to the title."""
+    root = "../" * page.path.count("/")
+    parts = {
+        "title": escape(page.title), "tags": head(page, url, extra), "root": root, "heading": escape(page.heading), "friend": friend,
+        "body": f"{page.body.replace('{root}', root)}\n{TRY.format(books=books, root=root)}",
+    }  # fmt: skip
+    # Only the names above: the styles in the template have curly brackets of their own.
+    return re.sub(r"\{(title|tags|root|heading|friend|body)\}", lambda m: parts[m[1]], template)
+
+
+def sitemap(url: str, pages: list[Page], updated: str) -> str:
     lines = [f"  <url><loc>{escape(url)}</loc></url>"]
-    lines += [f"  <url><loc>{escape(address)}</loc><lastmod>{data['updated']}</lastmod></url>" for address in made]
-    (out / "sitemap.xml").write_text(SITEMAP.format(lines="\n".join(lines)), encoding="utf-8")
+    lines += [f"  <url><loc>{escape(url + page.path)}</loc><lastmod>{updated}</lastmod></url>" for page in pages]
+    return SITEMAP.format(lines="\n".join(lines))
+
+
+def write(app: Path, out: Path, url: str, scenes: int, extra: str = "") -> list[str]:
+    """Make all the pages in `out`. `extra` goes into the head of each one. Gives back the address of every page."""
+    template = (app / TEMPLATE).read_text(encoding="utf-8")
+    data = json.loads(READING.read_text(encoding="utf-8"))
+    themes, library = data["themes"], books()
+    answers = questions(scenes, len(library))
+    pages = [
+        scenes_page(themes),
+        *(theme_page(themes, place) for place in range(len(themes))),
+        books_page(library, scenes),
+        about_page(answers, len(library)),
+    ]
+    for page, friend in zip(pages, cycle(FRIENDS), strict=False):
+        file = out / page.path / "index.html"
+        file.parent.mkdir(parents=True, exist_ok=True)
+        file.write_text(render(page, template, url, friend, len(library), extra), encoding="utf-8")
+    (out / "sitemap.xml").write_text(sitemap(url, pages, data["updated"]), encoding="utf-8")
     (out / "llms.txt").write_text(for_assistants(url, scenes, library, themes, answers), encoding="utf-8")
-    return [url, *made]
+    return [url, *(url + page.path for page in pages)]
 
 
 def for_assistants(url: str, scenes: int, library: list[dict], themes: list[dict], answers: list) -> str:

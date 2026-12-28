@@ -6,43 +6,69 @@
 Without arguments: the first test stories, both models, 30 scenes, text only.
 """
 
-import hashlib
 import json
 import sys
 from concurrent.futures import ThreadPoolExecutor
-from dataclasses import asdict
+from dataclasses import asdict, dataclass
 from pathlib import Path
 
 import numpy as np
 
-from twice_told.download import ROOT
-from twice_told.evaluate import load_queries, mrr, recall, shorten
+from twice_told.embed import shorten
+from twice_told.evaluate import load_queries, mrr, recall
+from twice_told.gemini import answer_file, keep_answer, read_answer, with_retries
+from twice_told.library import ROOT
 from twice_told.make_eval import STORIES
-from twice_told.rerank import GOOD, PROMPT, SCHEMA, SHOWN, Reply, ask_gemini, pick, rerank
-from twice_told.scenes import with_retries
+from twice_told.prices import PRICES
+from twice_told.rerank import PROMPT, SCHEMA, SHOWN, Reply, ask_gemini, pick, rerank
 from twice_told.search import find
 from twice_told.store import DIMENSIONS
 
 ANSWERS = ROOT / "data" / "rerank_answers"  # test stories only, so we never pay twice
-MODELS = {"gemini-3.8-flash": (0.75, 3.75), "gemini-3.5-flash-lite": (0.30, 2.50)}  # $ per 1M
 LANGUAGES = ("en", "fa")
 DEFAULT = ("gemini-3.8-flash:30:text", "gemini-3.5-flash-lite:30:text")
 AT_ONCE = 16
 MISSING = 10**6  # the place of a scene that is not in the list
 
 
+@dataclass
+class Case:
+    """One story in one language, with the scenes that a way of searching found for it."""
+
+    language: str
+    story: str
+    right: int  # the scene it was written from
+    found: list[dict]
+
+
+@dataclass
+class Setup:
+    """What to compare, from its name on the command line, such as "gemini-3.8-flash:20:text"."""
+
+    name: str
+
+    @property
+    def model(self) -> str:
+        return self.name.split(":")[0]
+
+    @property
+    def scenes(self) -> int:
+        return int(self.name.split(":")[1])
+
+    @property
+    def by(self) -> str:
+        return "text" if self.name.endswith(":text") else "both"
+
+
 def ask_saved(text: str, model: str) -> Reply:
-    key = hashlib.sha256(json.dumps([model, PROMPT, SCHEMA, text]).encode()).hexdigest()[:20]
-    saved = ANSWERS / model / f"{key}.json"
+    saved = answer_file(ANSWERS, model, PROMPT, SCHEMA, text)
     if not saved.exists():
-        reply = ask_gemini(text, model)
-        saved.parent.mkdir(parents=True, exist_ok=True)
-        saved.write_text(json.dumps(asdict(reply), ensure_ascii=False), encoding="utf-8")
-    return Reply(**json.loads(saved.read_text(encoding="utf-8")))
+        keep_answer(saved, asdict(ask_gemini(text, model)))
+    return Reply(**read_answer(saved))
 
 
 def dollars(reply: Reply, model: str) -> float:
-    per_in, per_out = MODELS[model]
+    per_in, per_out = PRICES[model]
     return (reply.tokens_in * per_in + reply.tokens_out * per_out) / 1e6
 
 
@@ -66,76 +92,80 @@ def difference(a: np.ndarray, b: np.ndarray) -> str:
     return f"{each.mean():+.3f}, 95% range {low:+.3f} to {high:+.3f}"
 
 
+def search_all(stories: list[dict], queries: str, by: str) -> list[Case]:
+    """`by` is "text" for the text of the scenes only, or "both" for the cards too."""
+    return [
+        Case(language, story[f"story_{language}"], story["passage_id"], find(vector, 30, cards=by == "both"))
+        for language in LANGUAGES
+        for story, vector in zip(
+            stories, shorten(load_queries(stories, language, name=queries), DIMENSIONS), strict=True
+        )
+    ]
+
+
+def rerank_all(setups: list[Setup], cases: dict[str, list[Case]]) -> dict[str, list[tuple[list[dict], Reply]]]:
+    """The answer of every setup to every story."""
+
+    def one(setup: Setup, case: Case) -> tuple[list[dict], Reply]:
+        return with_retries(lambda: rerank(case.story, case.found[: setup.scenes], setup.model, ask_saved))
+
+    with ThreadPoolExecutor(AT_ONCE) as pool:
+        jobs = {s.name: [pool.submit(one, s, case) for case in cases[s.by]] for s in setups}
+    return {name: [job.result() for job in asked] for name, asked in jobs.items()}
+
+
+def show(name: str, cases: list[Case], ranks: np.ndarray, shown: list[bool]) -> None:
+    """One line for each language."""
+    for language in LANGUAGES:
+        mine = np.array([case.language == language for case in cases])
+        r = ranks[mine]
+        print(
+            f"{name:<27}{language}  first {recall(r, 1):.2f}  top 3 {recall(r, 3):.2f}  "
+            f"top 10 {recall(r, 10):.2f}  MRR {mrr(r):.3f}  shown {np.array(shown)[mine].mean():.2f}"
+        )
+
+
+def show_details(model: str, cases: list[Case], results: list[tuple[list[dict], Reply]]) -> None:
+    """The grades, the time and the price of one setup."""
+    grades = [
+        next((s.get("grade") for s in scenes if s["id"] == case.right), None)
+        for (scenes, _), case in zip(results, cases, strict=True)
+    ]
+    seconds = np.array([reply.seconds for _, reply in results])
+    cost = sum(dollars(reply, model) for _, reply in results)
+    print(f"  grades of the right scene: { {g: grades.count(g) for g in (3, 2, 1, 0, None)} }")
+    print(f"  nothing shown: {sum(not pick(scenes) for scenes, _ in results)} of {len(cases)}")
+    print(
+        f"  seconds: median {np.median(seconds):.1f}, slowest {seconds.max():.1f}; "
+        f"${cost / len(cases):.4f} per search, ${cost:.2f} for this test"
+    )
+
+
 def main() -> None:
     path = Path(sys.argv[1]) if len(sys.argv) > 1 else STORIES
-    setups = {s: s.removesuffix(":text").split(":") for s in sys.argv[2:] or DEFAULT}
+    setups = [Setup(name) for name in sys.argv[2:] or DEFAULT]
     stories = json.loads(path.read_text(encoding="utf-8"))
-    name = "queries" if path.name == STORIES.name else f"queries-{path.stem}"
-    found = {}  # (language, story, scenes) for every story, by the way of searching
-    for by in ("text", "both"):
-        found[by] = [
-            (language, story, find(vector, 30, cards=by == "both"))
-            for language in LANGUAGES
-            for story, vector in zip(
-                stories, shorten(load_queries(stories, language, name=name), DIMENSIONS)
-            )
-        ]
-    cases = found["both"]
-    language_of = np.array([language for language, _, _ in cases])
-    right = [story["passage_id"] for _, story, _ in cases]
-
-    def show(name: str, ranks: np.ndarray, shown: np.ndarray) -> None:
-        for language in LANGUAGES:
-            mine = language_of == language
-            r = ranks[mine]
-            print(
-                f"{name:<27}{language}  first {recall(r, 1):.2f}  top 3 {recall(r, 3):.2f}  "
-                f"top 10 {recall(r, 10):.2f}  MRR {mrr(r):.3f}  shown {shown[mine].mean():.2f}"
-            )
+    queries = "queries" if path.name == STORIES.name else f"queries-{path.stem}"
+    cases = {by: search_all(stories, queries, by) for by in ("text", "both")}
 
     print('"shown": the right scene is among the 3 that a person would see')
     ranks = {}
-    for by, cases_by in found.items():
-        ranks[by] = np.array([place(c[2], r) for c, r in zip(cases_by, right)])
-        seen = [place(one_per_book(c[2])[:SHOWN], r) < MISSING for c, r in zip(cases_by, right)]
-        show(f"search only, {by}", ranks[by], np.array(seen))
+    for by, found in cases.items():
+        ranks[by] = np.array([place(case.found, case.right) for case in found])
+        shown = [place(one_per_book(case.found)[:SHOWN], case.right) < MISSING for case in found]
+        show(f"search only, {by}", found, ranks[by], shown)
 
-    with ThreadPoolExecutor(AT_ONCE) as pool:
-        jobs = {
-            setup: [
-                pool.submit(
-                    with_retries,
-                    lambda c=c, m=model, n=int(n): rerank(
-                        c[1][f"story_{c[0]}"], c[2][:n], m, ask_saved
-                    ),
-                )
-                for c in found["text" if setup.endswith(":text") else "both"]
-            ]
-            for setup, (model, n) in setups.items()
-        }
-    for name, asked in jobs.items():
-        model = setups[name][0]
-        by = "text" if name.endswith(":text") else "both"
-        results = [job.result() for job in asked]
-        ranks[name] = np.array([place(scenes, r) for (scenes, _), r in zip(results, right)])
-        shown = [place(pick(scenes), r) < MISSING for (scenes, _), r in zip(results, right)]
-        show(name, ranks[name], np.array(shown))
-        grades = [
-            next((s.get("grade") for s in scenes if s["id"] == r), None)
-            for (scenes, _), r in zip(results, right)
-        ]
-        replies = [reply for _, reply in results]
-        seconds = np.array([reply.seconds for reply in replies])
-        cost = sum(dollars(reply, model) for reply in replies)
-        print(f"  grades of the right scene: { {g: grades.count(g) for g in (3, 2, 1, 0, None)} }")
-        print(f"  nothing shown: {sum(not pick(s) for s, _ in results)} of {len(cases)}")
-        print(
-            f"  seconds: median {np.median(seconds):.1f}, slowest {seconds.max():.1f}; "
-            f"${cost / len(cases):.4f} per search, ${cost:.2f} for this test"
-        )
-        print(f"  MRR against search only: {difference(ranks[name], ranks[by])}")
+    results = rerank_all(setups, cases)
+    for setup in setups:
+        found, answers = cases[setup.by], results[setup.name]
+        pairs = list(zip(answers, found, strict=True))
+        ranks[setup.name] = np.array([place(scenes, case.right) for (scenes, _), case in pairs])
+        shown = [place(pick(scenes), case.right) < MISSING for (scenes, _), case in pairs]
+        show(setup.name, found, ranks[setup.name], shown)
+        show_details(setup.model, found, answers)
+        print(f"  MRR against search only: {difference(ranks[setup.name], ranks[setup.by])}")
     if len(setups) == 2:
-        a, b = setups
+        a, b = (setup.name for setup in setups)
         print(f"MRR of {a} minus {b}: {difference(ranks[a], ranks[b])}")
 
 

@@ -6,18 +6,15 @@ Make and embed the cards of all scenes: python -m twice_told.cards
 """
 
 import hashlib
-import json
-import sqlite3
 from collections.abc import Callable
-from concurrent.futures import ThreadPoolExecutor, as_completed
+from pathlib import Path
 
 import numpy as np
 
-from twice_told.clean import DB_PATH
-from twice_told.download import ROOT
 from twice_told.embed import VECTORS, embed_saved, version
+from twice_told.gemini import answer_file, ask_all, ask_flex, keep_answer, read_answer
+from twice_told.library import ROOT, open_db
 from twice_told.prices import dollars
-from twice_told.scenes import FLEX_WAITS, ask_flex, blocked, with_retries
 
 ANSWERS = ROOT / "data" / "card_answers"  # every card is kept, so we never pay twice
 MODEL = "gemini-3.8-flash"
@@ -59,50 +56,39 @@ def make_card(
 ) -> dict:
     """The card, from the saved answer if this exact question was asked before."""
     text = f"Title: {title}\n\nScene:\n{scene}"
-    question = json.dumps([model, PROMPT, SCHEMA, text])
-    saved = ANSWERS / model / f"{hashlib.sha256(question.encode()).hexdigest()[:20]}.json"
+    saved = answer_file(ANSWERS, model, PROMPT, SCHEMA, text)
     if saved.exists():
-        return json.loads(saved.read_text(encoding="utf-8")) | {"new": False}
+        return read_answer(saved) | {"new": False}
     card = ask(text, model)
     card["experiences"] = [e.strip() for e in card["experiences"] if e.strip()]
-    saved.parent.mkdir(parents=True, exist_ok=True)
-    saved.write_text(json.dumps(card, ensure_ascii=False), encoding="utf-8")
+    keep_answer(saved, card)
     return card | {"new": True}
+
+
+def no_card(scene_id: int) -> dict:
+    """For a scene that the model refuses to read. It can still be found by its text."""
+    print(f"scene {scene_id} is blocked by the safety filter, so it has no card", flush=True)
+    return {"experiences": [], "tokens_in": 0, "tokens_out": 0, "new": False}
 
 
 def make_all(
     scenes: dict[int, tuple[str, str]], make: Callable[[str, str], dict] = make_card
 ) -> tuple[dict[int, dict], dict[int, str]]:
     """Cards and failures for every scene, given as id -> (title, text)."""
-    cards, failures, spent = {}, {}, 0.0
-    with ThreadPoolExecutor(AT_ONCE) as pool:
-        jobs = {
-            pool.submit(with_retries, lambda s=scene: make(*s), FLEX_WAITS): i
-            for i, scene in scenes.items()
-        }
-        for job in as_completed(jobs):
-            i = jobs[job]
-            e = job.exception()
-            if e and blocked(e):
-                # The filter of the model's maker refuses to read this scene. It gets no card,
-                # and can still be found by its text.
-                print(f"scene {i} is blocked by the safety filter, so it has no card", flush=True)
-                cards[i] = {"experiences": [], "tokens_in": 0, "tokens_out": 0, "new": False}
-            elif e:
-                failures[i] = f"{type(e).__name__}: {str(e)[:200]}"
-            else:
-                cards[i] = job.result()
-                spent += dollars(cards[i], MODEL) if cards[i]["new"] else 0
-                if len(cards) % 250 == 0:
-                    print(f"{len(cards)}/{len(scenes)} cards, ${spent:.2f} new", flush=True)
-            if spent > MAX_DOLLARS or len(failures) >= MAX_FAILURES:
-                pool.shutdown(wait=False, cancel_futures=True)
-                break  # cancelled jobs never complete, so waiting for them would hang
+    cards, failures, spent = ask_all(
+        {i: lambda s=scene: make(*s) for i, scene in scenes.items()},
+        cost=lambda card: dollars(card, MODEL) if card["new"] else 0,
+        if_blocked=no_card,
+        at_once=AT_ONCE,
+        max_dollars=MAX_DOLLARS,
+        max_failures=MAX_FAILURES,
+        report=(250, "cards"),
+    )
     print(f"{len(cards)} of {len(scenes)} cards, ${spent:.2f} new")
     return cards, failures
 
 
-def vectors_path():
+def vectors_path() -> Path:
     code = hashlib.sha256((MODEL + PROMPT).encode()).hexdigest()[:6]
     return VECTORS / f"{version()}-cards-{code}.npz"
 
@@ -114,11 +100,10 @@ def load_card_vectors() -> tuple[np.ndarray, np.ndarray]:
 
 
 def main() -> None:
-    db = sqlite3.connect(DB_PATH)
-    rows = db.execute(
-        "SELECT p.id, b.title, p.text FROM passages p JOIN books b ON b.id = p.book_id ORDER BY p.id"
-    ).fetchall()
-    db.close()
+    with open_db() as db:
+        rows = db.execute(
+            "SELECT p.id, b.title, p.text FROM passages p JOIN books b ON b.id = p.book_id ORDER BY p.id"
+        ).fetchall()
     cards, failures = make_all({i: (title, text) for i, title, text in rows})
     for i, reason in failures.items():
         print(f"  failed {i}: {reason}")

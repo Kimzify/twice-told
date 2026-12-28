@@ -6,7 +6,7 @@ from xml.etree import ElementTree
 import pytest
 
 from twice_told import reading
-from twice_told.clean import DB_PATH
+from twice_told.library import DB_PATH
 from twice_told.search import HIDDEN
 
 URL = "https://somebody.example/library/"

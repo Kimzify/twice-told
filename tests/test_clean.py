@@ -5,7 +5,8 @@ import re
 import pytest
 
 from twice_told.clean import SCENE_BREAK, clean
-from twice_told.download import RAW_DIR, load_books
+from twice_told.download import RAW_DIR
+from twice_told.library import load_books
 
 RULES = {"chapter": r"CHAPTER [IVX]+\.?", "chapters": 2, "first_words": "It began", "last_words": "the end."}
 

@@ -3,22 +3,17 @@
 The model only ever returns paragraph numbers, so it cannot change the author's words.
 """
 
-import hashlib
-import json
 import os
 import sqlite3
 import sys
-import time
 from collections.abc import Callable
-from concurrent.futures import ThreadPoolExecutor, as_completed
 from dataclasses import dataclass
-from functools import cache
 from math import ceil
-from threading import Lock
 
-from twice_told.clean import DB_PATH, SCENE_BREAK
-from twice_told.download import ROOT, in_order, load_books
-from twice_told.prices import FLEX, dollars as dollars_of
+from twice_told.clean import SCENE_BREAK
+from twice_told.gemini import answer_file, ask_all, ask_flex, keep_answer, read_answer
+from twice_told.library import ROOT, in_order, load_books, open_db
+from twice_told.prices import dollars as dollars_of
 
 ANSWERS = ROOT / "data" / "scene_answers"  # every answer is kept, so we never pay twice
 MIN_WORDS, MAX_WORDS = 150, 1000
@@ -28,14 +23,6 @@ MODEL = "gemini-3.8-flash"  # chosen by comparing three models on The Great Gats
 MAX_DOLLARS = 7  # stop asking if the run costs more than this
 AT_ONCE = 24
 MAX_FAILURES = 5
-RETRY_WAITS = (5, 20, 60)  # seconds
-# Half-price requests can take 15 minutes, and are turned away when Google is busy.
-FLEX_TIMEOUT = 900
-FLEX_HEADERS = {
-    "X-Vertex-AI-LLM-Request-Type": "shared",
-    "X-Vertex-AI-LLM-Shared-Request-Type": "flex",
-}
-FLEX_WAITS = (10, 30, 120, 300, 600)
 
 SCHEMA_SQL = """
 DROP TABLE IF EXISTS passages;
@@ -91,66 +78,9 @@ def number(paragraphs: list[str]) -> str:
     return "\n\n".join(f"[{n}] {p}" for n, p in enumerate(paragraphs, 1))
 
 
-CLIENT_LOCK = Lock()
-
-
-def gemini():
-    # Without the lock, threads starting together each make a client, and the spare
-    # ones close the connection that the others are using.
-    with CLIENT_LOCK:
-        return make_client()
-
-
-@cache
-def make_client():
-    from google import genai
-
-    # Reads GEMINI_API_KEY, or the GOOGLE_CLOUD_* settings to pay through Google Cloud.
-    return genai.Client()
-
-
 def ask_gemini(text: str, model: str) -> dict:
     answer, facts = ask_flex(text, model, PROMPT, SCHEMA)
     return {"scenes": answer["scenes"]} | facts
-
-
-class Blocked(Exception):
-    """The filter of the model's maker refused to read the text or to answer."""
-
-
-def ask_flex(text: str, model: str, prompt: str, schema: dict) -> tuple[dict, dict]:
-    """Ask for half the price, and wait longer. Gives the answer, and its tokens and price level.
-
-    This uses `generate_content`, because `interactions` ignored Flex on Google Cloud and took the
-    full price (tried on 22 December 2026).
-    """
-    from google.genai import types
-
-    reply = gemini().models.generate_content(
-        model=model,
-        contents=text,
-        config=types.GenerateContentConfig(
-            system_instruction=prompt,
-            response_mime_type="application/json",
-            response_json_schema=schema,
-            thinking_config=types.ThinkingConfig(thinking_level="low"),
-            http_options=types.HttpOptions(headers=FLEX_HEADERS, timeout=FLEX_TIMEOUT * 1000),
-        ),
-    )
-    refused = reply.prompt_feedback and reply.prompt_feedback.block_reason
-    finish = reply.candidates[0].finish_reason if reply.candidates else None
-    if refused or finish in ("SAFETY", "PROHIBITED_CONTENT"):
-        raise Blocked(f"{model} refused the text ({refused or finish})")
-    if finish != "STOP" or not reply.text:
-        raise ValueError(f"{model} gave no answer (finish: {finish})")
-    usage = reply.usage_metadata
-    return json.loads(reply.text), {
-        "tokens_in": usage.prompt_token_count or 0,
-        # Thinking is billed as output.
-        "tokens_out": (usage.candidates_token_count or 0) + (usage.thoughts_token_count or 0),
-        # What Google really used, which decides the price.
-        "tier": FLEX if usage.traffic_type == "ON_DEMAND_FLEX" else "standard",
-    }
 
 
 def find_starts(
@@ -184,16 +114,14 @@ def find_starts(
 def find_in_part(paragraphs: list[str], model: str, ask: Callable[[str, str], dict]) -> Answer:
     """Where scenes start, from the saved answer if this exact question was asked before."""
     text = number(paragraphs)
-    question = json.dumps([model, PROMPT, SCHEMA, text])
-    saved = ANSWERS / model / f"{hashlib.sha256(question.encode()).hexdigest()[:20]}.json"
+    saved = answer_file(ANSWERS, model, PROMPT, SCHEMA, text)
     new = not saved.exists()
-    if not new:
-        reply = json.loads(saved.read_text(encoding="utf-8"))
-    else:
+    if new:
         reply = ask(text, model)
         check(reply, len(paragraphs))  # a wrong answer must not be saved
-        saved.parent.mkdir(parents=True, exist_ok=True)
-        saved.write_text(json.dumps(reply, ensure_ascii=False), encoding="utf-8")
+        keep_answer(saved, reply)
+    else:
+        reply = read_answer(saved)
     starts = {s["start"]: s["change"] for s in reply["scenes"]}
     paid = dollars_of(reply, model) if new else 0.0
     return Answer(dict(sorted(starts.items())), reply["tokens_in"], reply["tokens_out"], paid)
@@ -205,31 +133,6 @@ def check(reply: dict, paragraphs: int) -> None:
         raise ValueError("no scenes in the answer")
     if wrong := [n for n in starts if not 1 <= n <= paragraphs]:
         raise ValueError(f"the answer names paragraphs that don't exist: {wrong}")
-
-
-def with_retries[T](ask: Callable[[], T], waits: tuple[int, ...] | None = None) -> T:
-    """Try again after a busy server or a wrong answer, but not after a refusal."""
-    for wait in (*(RETRY_WAITS if waits is None else waits), None):
-        try:
-            return ask()
-        except Exception as e:
-            # `interactions` calls it status_code, and `generate_content` calls it code.
-            status = getattr(e, "status_code", None) or getattr(e, "code", None)
-            refused = isinstance(e, Blocked) or (
-                isinstance(status, int) and status < 500 and status not in (408, 429)
-            )
-            if refused or wait is None:
-                raise
-            time.sleep(wait)
-
-
-def blocked(e: BaseException) -> bool:
-    """True if the filter of the model's maker refuses to read the text."""
-    # The search on the website uses `interactions`, which reports it as an error 400.
-    codes = ("'code': 'safety'", "'code': 'prohibited_content'")
-    return isinstance(e, Blocked) or (
-        getattr(e, "status_code", None) == 400 and any(code in str(e) for code in codes)
-    )
 
 
 def cut(paragraphs: list[str], starts: set[int]) -> list[list[str]]:
@@ -270,41 +173,28 @@ def words(paragraphs: list[str]) -> int:
 
 
 def load_chapters(book_id: int) -> list[tuple[str, list[str]]]:
-    db = sqlite3.connect(DB_PATH)
     query = "SELECT heading, text FROM chapters WHERE book_id = ? ORDER BY position"
-    chapters = [(heading, text.split("\n\n")) for heading, text in db.execute(query, (book_id,))]
-    db.close()
-    return chapters
+    with open_db() as db:
+        return [(heading, text.split("\n\n")) for heading, text in db.execute(query, (book_id,))]
 
 
-def find_all(
-    chapters: dict, ask: Callable[[str, str], dict] = ask_gemini
-) -> tuple[dict, dict, float]:
+def without_model(key: tuple[int, int]) -> Answer:
+    """For a chapter that the model refuses to read: cut it only at the author's own breaks and by length."""
+    print(f"chapter {key} is blocked by the safety filter, so no model cut it", flush=True)
+    return Answer({1: "start of the chapter"}, 0, 0)
+
+
+def find_all(chapters: dict, ask: Callable[[str, str], dict] = ask_gemini) -> tuple[dict, dict, float]:
     """Answers and failures for every chapter, and what the new answers cost."""
-    answers, failures, dollars = {}, {}, 0.0
-    with ThreadPoolExecutor(AT_ONCE) as pool:
-        jobs = {
-            pool.submit(with_retries, lambda p=paragraphs: find_starts(p, MODEL, ask), FLEX_WAITS): key
-            for key, paragraphs in chapters.items()
-        }
-        for job in as_completed(jobs):
-            key = jobs[job]
-            e = job.exception()
-            if e and blocked(e):
-                # Cut this chapter only at the author's own breaks and by length.
-                print(f"chapter {key} is blocked by the safety filter, so no model cut it", flush=True)
-                answers[key] = Answer({1: "start of the chapter"}, 0, 0)
-            elif e:
-                failures[key] = f"{type(e).__name__}: {str(e)[:200]}"
-            else:
-                answers[key] = job.result()
-                dollars += answers[key].dollars
-                if len(answers) % 100 == 0:
-                    print(f"{len(answers)}/{len(chapters)} chapters, ${dollars:.2f}", flush=True)
-            if dollars > MAX_DOLLARS or len(failures) >= MAX_FAILURES:
-                pool.shutdown(wait=False, cancel_futures=True)
-                break  # cancelled jobs never complete, so waiting for them would hang
-    return answers, failures, dollars
+    return ask_all(
+        {key: lambda p=paragraphs: find_starts(p, MODEL, ask) for key, paragraphs in chapters.items()},
+        cost=lambda answer: answer.dollars,
+        if_blocked=without_model,
+        at_once=AT_ONCE,
+        max_dollars=MAX_DOLLARS,
+        max_failures=MAX_FAILURES,
+        report=(100, "chapters"),
+    )
 
 
 def save(db: sqlite3.Connection, chapters: dict, answers: dict) -> int:
@@ -325,8 +215,8 @@ def save(db: sqlite3.Connection, chapters: dict, answers: dict) -> int:
 def main() -> None:
     if not (os.environ.get("GEMINI_API_KEY") or os.environ.get("GOOGLE_CLOUD_PROJECT")):
         sys.exit("No Gemini settings. Run with: uv run --env-file cloud.env ...")
-    db = sqlite3.connect(DB_PATH)
-    cleaned = {i for (i,) in db.execute("SELECT id FROM books")}
+    with open_db() as db:
+        cleaned = {i for (i,) in db.execute("SELECT id FROM books")}
     book_ids = [i for i in in_order(load_books()) if i in cleaned]
     chapters = {
         (book_id, n): paragraphs
@@ -339,8 +229,8 @@ def main() -> None:
         print(f"  failed {key}: {reason}")
     if len(answers) < len(chapters):
         sys.exit("Not finished, so the database is unchanged. Run again: answers so far are saved.")
-    print(f"{save(db, chapters, answers):,} scenes saved")
-    db.close()
+    with open_db() as db:
+        print(f"{save(db, chapters, answers):,} scenes saved")
 
 
 if __name__ == "__main__":

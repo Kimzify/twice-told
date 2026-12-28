@@ -1,30 +1,20 @@
 """Download the books in books.json into data/raw, exactly as Gutenberg serves them."""
 
-import json
 import re
 import ssl
 import time
 import urllib.error
 import urllib.request
-from pathlib import Path
 
 import certifi
 
-ROOT = Path(__file__).parents[2]
+from twice_told.library import ROOT, load_books
+
 RAW_DIR = ROOT / "data" / "raw"
 URL = "https://www.gutenberg.org/cache/epub/{id}/pg{id}.txt"
 WAIT_SECONDS = 2  # what Gutenberg asks of automated downloads
 # The Mac's own certificate list is missing the root that Gutenberg uses.
 TLS = ssl.create_default_context(cafile=certifi.where())
-
-
-def load_books() -> list[dict]:
-    return json.loads((ROOT / "books.json").read_text(encoding="utf-8"))
-
-
-def in_order(books: list[dict]) -> list[int]:
-    """Book ids, older batches first, so new books never change the numbers of older scenes."""
-    return [b["id"] for b in sorted(books, key=lambda b: (b.get("batch", 1), b["id"]))]
 
 
 def problem_with(raw: bytes, book: dict) -> str | None:

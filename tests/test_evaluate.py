@@ -2,8 +2,8 @@ import numpy as np
 import pytest
 
 from twice_told import embed
-from twice_told.embed import PREFIX, normalize, request, version
-from twice_told.evaluate import find_ranks, mrr, recall, shorten
+from twice_told.embed import PREFIX, normalize, request, shorten, version
+from twice_told.evaluate import find_ranks, mrr, recall
 
 
 def test_vectors_get_length_one():

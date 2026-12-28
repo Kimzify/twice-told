@@ -10,8 +10,6 @@ site, start it with the settings of the site (see deploy/DEPLOY.md):
 Reading and marking cost nothing.
 """
 
-import sqlite3
-from contextlib import closing
 from pathlib import Path
 from typing import Literal
 
@@ -21,8 +19,8 @@ from fastapi.responses import HTMLResponse
 from pydantic import BaseModel, Field
 from starlette.middleware.trustedhost import TrustedHostMiddleware
 
-from twice_told.clean import DB_PATH
-from twice_told.saved import store
+from twice_told import library
+from twice_told.saved import has_scene, store
 
 HOST, PORT = "127.0.0.1", 8010
 PAGE = Path(__file__).with_name("review.html")
@@ -71,9 +69,9 @@ def numbers(rows: list[dict]) -> dict:
 
 def texts(ids: set[int]) -> dict[int, str]:
     """The scenes, which are saved only by number."""
-    if not DB_PATH.exists():
+    if not library.DB_PATH.exists():
         return {}
-    with closing(sqlite3.connect(DB_PATH)) as db:
+    with library.open_db() as db:
         found = (db.execute("SELECT id, text FROM passages WHERE id = ?", (i,)).fetchone() for i in ids)
         return {row[0]: row[1] for row in found if row}
 
@@ -98,8 +96,7 @@ def mark(body: Mark) -> dict:
     row = store().get(body.id)
     if not row:
         raise HTTPException(404, "This search is deleted.")
-    shown = len(row["shown"])
-    if not (body.scene is None if shown == 0 else body.scene is not None and 0 <= body.scene < shown):
+    if not has_scene(row, body.scene):
         raise HTTPException(422, "There is no such scene in this answer.")
     store().note(body.id, "marks", body.scene, body.mark)
     return {"numbers": numbers(store().all())}

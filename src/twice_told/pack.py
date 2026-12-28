@@ -12,8 +12,7 @@ import urllib.request
 from contextlib import closing
 from pathlib import Path
 
-from twice_told.clean import DB_PATH
-from twice_told.download import ROOT
+from twice_told.library import DB_PATH, ROOT
 from twice_told.store import COLLECTION, URL, qdrant
 
 OUT = ROOT / ".deploy"

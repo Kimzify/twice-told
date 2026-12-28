@@ -3,21 +3,27 @@
 Each story has one known right answer, the scene it came from, so search models can be compared.
 """
 
-import hashlib
 import json
 import random
-import sqlite3
 from concurrent.futures import ThreadPoolExecutor
 
-from twice_told.clean import DB_PATH
-from twice_told.download import ROOT
-from twice_told.scenes import AT_ONCE, MODEL, gemini, with_retries
+from twice_told.gemini import (
+    ask_now,
+    keep_answer,
+    read_answer,
+    short_code,
+    with_retries,
+)
+from twice_told.library import ROOT, open_db
+from twice_told.prices import PRICES
+from twice_told.scenes import AT_ONCE, MODEL
 
 ANSWERS = ROOT / "data" / "story_answers"  # kept, so a crash doesn't cost money twice
 STORIES = ROOT / "eval" / "model_choice.json"
 SEED = 20
 WANTED = 30
 PER_BOOK = 2
+PER_SAMPLE = 4  # scenes to try from each book, because not every scene is usable
 
 PROMPT = """\
 You will read a scene from a classic novel. First decide if something happens in it that a person \
@@ -47,49 +53,36 @@ SCHEMA = {
 
 
 def pick_candidates() -> list[tuple]:
-    """Four random scenes from every book, in an order that visits all books before repeating."""
-    db = sqlite3.connect(DB_PATH)
-    rows = db.execute(
-        "SELECT p.id, p.book_id, p.chapter, p.position, b.title, p.text "
-        "FROM passages p JOIN books b ON b.id = p.book_id WHERE p.words >= 250 ORDER BY p.id"
-    ).fetchall()
-    db.close()
+    """Up to four random scenes from every book, in an order that visits all books before repeating."""
+    with open_db() as db:
+        rows = db.execute(
+            "SELECT p.id, p.book_id, p.chapter, p.position, b.title, p.text "
+            "FROM passages p JOIN books b ON b.id = p.book_id WHERE p.words >= 250 ORDER BY p.id"
+        ).fetchall()
     rng = random.Random(SEED)
     by_book: dict[int, list] = {}
     for row in rows:
         by_book.setdefault(row[1], []).append(row)
-    samples = [rng.sample(scenes, 4) for scenes in by_book.values()]
+    samples = [rng.sample(scenes, min(PER_SAMPLE, len(scenes))) for scenes in by_book.values()]
     rng.shuffle(samples)
-    return [sample[i] for i in range(4) for sample in samples]
+    return [sample[i] for i in range(PER_SAMPLE) for sample in samples if i < len(sample)]
 
 
 def write_story(row: tuple) -> dict:
     passage_id, book_id, chapter, position, title, text = row
-    saved = ANSWERS / f"{hashlib.sha256((MODEL + PROMPT + text).encode()).hexdigest()[:20]}.json"
+    saved = ANSWERS / f"{short_code(MODEL + PROMPT + text)}.json"
     if saved.exists():
-        return json.loads(saved.read_text(encoding="utf-8"))
-    reply = gemini().interactions.create(
-        model=MODEL,
-        system_instruction=PROMPT,
-        input=text,
-        response_format={"type": "text", "mime_type": "application/json", "schema": SCHEMA},
-        generation_config={"thinking_level": "medium"},
-        store=False,
-        timeout=180,
-    )
-    usage = reply.usage
-    story = json.loads(reply.output_text) | {
+        return read_answer(saved)
+    answer, tokens = ask_now(text, MODEL, PROMPT, SCHEMA, thinking="medium", timeout=180)
+    story = answer | tokens | {
         "passage_id": passage_id,
         # Passage ids change if the scenes are rebuilt, so keep the place in the book too.
         "book_id": book_id,
         "chapter": chapter,
         "position": position,
         "title": title,
-        "tokens_in": usage.total_input_tokens or 0,
-        "tokens_out": (usage.total_output_tokens or 0) + (usage.total_thought_tokens or 0),
     }
-    saved.parent.mkdir(parents=True, exist_ok=True)
-    saved.write_text(json.dumps(story, ensure_ascii=False), encoding="utf-8")
+    keep_answer(saved, story)
     return story
 
 
@@ -103,7 +96,8 @@ def main() -> None:
         from_this_book = sum(k["book_id"] == story["book_id"] for k in kept)
         if story["usable"] and from_this_book < PER_BOOK and len(kept) < WANTED:
             kept.append(story)
-    dollars = sum(s["tokens_in"] * 0.75 + s["tokens_out"] * 3.75 for s in written) / 1e6
+    per_in, per_out = PRICES[MODEL]
+    dollars = sum(s["tokens_in"] * per_in + s["tokens_out"] * per_out for s in written) / 1e6
     usable = sum(s["usable"] for s in written)
     print(f"{usable} of {len(written)} scenes usable, {len(kept)} kept, ${dollars:.2f}")
     STORIES.parent.mkdir(exist_ok=True)

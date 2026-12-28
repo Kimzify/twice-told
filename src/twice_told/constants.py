@@ -4,9 +4,7 @@ Every story gets the same twenty scenes and the same three results, so it costs 
 nothing about how good the search is. The scenes are real and come from our own database.
 """
 
-import sqlite3
-
-from twice_told.clean import DB_PATH
+from twice_told.library import load_scenes
 
 # What Gemini once answered to "It was pouring outside and we were dry, with a fire and food".
 BEST = {
@@ -37,17 +35,7 @@ OTHERS = [59, 6960, 439, 1919, 2845, 5666, 4110, 2637, 591, 6412, 9078, 60, 6961
 def search(story: str) -> list[dict]:
     """The same twenty scenes for every story, in the shape of the real search."""
     ids = [*OTHERS[:5], *BEST, *OTHERS[5:]]
-    db = sqlite3.connect(DB_PATH)
-    db.row_factory = sqlite3.Row
-    rows = db.execute(
-        "SELECT p.id, p.book_id, b.title, b.author, b.language, p.chapter, p.position, p.words, p.text, "
-        "c.story, c.part, c.heading FROM passages p JOIN books b ON b.id = p.book_id "
-        "JOIN chapters c ON c.book_id = p.book_id AND c.position = p.chapter "
-        f"WHERE p.id IN ({','.join('?' * len(ids))})",
-        ids,
-    ).fetchall()
-    db.close()
-    scenes = {row["id"]: dict(row) for row in rows}
+    scenes = load_scenes(ids)
     return [scenes[i] | {"score": 0.0} for i in ids]
 
 

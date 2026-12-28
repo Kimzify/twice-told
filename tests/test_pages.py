@@ -2,7 +2,7 @@ import json
 
 import pytest
 
-from twice_told import pages, web
+from twice_told import pages, settings
 
 HTML = """<html><head>
   <meta charset="utf-8">
@@ -16,7 +16,7 @@ SERVER = "https://server.example"
 
 @pytest.fixture
 def app(tmp_path, monkeypatch):
-    monkeypatch.setattr(pages, "OPEN", False)
+    monkeypatch.setattr(settings, "OPEN", False)
     files = {"index.html": HTML, "privacy.html": "ask: {contact}", "css/base.css": "a", "js/main.js": "b", "assets/mori.webp": "c", "data/examples.json": "[]"}
     files["reading.html"] = "<title>{title}</title>{tags}<h1>{heading}</h1>{body}"
     for name, text in files.items():
@@ -46,9 +46,9 @@ def test_the_page_knows_its_server_and_its_files(app):
 
 def test_search_engines_find_the_page_only_when_it_is_open(app, monkeypatch):
     out = app.parent / "out"
-    monkeypatch.setattr(pages, "PAGE_URL", "https://somebody.example/library/")
-    monkeypatch.setattr(pages, "GOOGLE", "abc123")
-    monkeypatch.setattr(pages, "OPEN", True)
+    monkeypatch.setattr(settings, "PAGE_URL", "https://somebody.example/library/")
+    monkeypatch.setattr(settings, "GOOGLE", "abc123")
+    monkeypatch.setattr(settings, "OPEN", True)
     build(app)
     html = (out / "index.html").read_text()
     assert "noindex" not in html and "100 classic books" in html
@@ -62,7 +62,7 @@ def test_search_engines_find_the_page_only_when_it_is_open(app, monkeypatch):
     assert (out / "scenes/index.html").exists() and (out / "llms.txt").exists()
     assert (out / f"{pages.INDEXNOW}.txt").read_text() == pages.INDEXNOW
 
-    monkeypatch.setattr(pages, "OPEN", False)
+    monkeypatch.setattr(settings, "OPEN", False)
     build(app)
     html = (out / "index.html").read_text()
     assert "noindex" in html and "canonical" not in html and not (out / "sitemap.xml").exists()
@@ -71,14 +71,14 @@ def test_search_engines_find_the_page_only_when_it_is_open(app, monkeypatch):
 
 
 def test_the_privacy_page_is_published_too(app, monkeypatch):
-    monkeypatch.setattr(web, "CONTACT", "hello@example.com")
+    monkeypatch.setattr(settings, "CONTACT", "hello@example.com")
     build(app)
     assert "mailto:hello@example.com" in (app.parent / "out" / "privacy.html").read_text()
 
 
 def test_the_invite_is_taken_before_the_statistics_start(app, monkeypatch):
-    monkeypatch.setattr(web, "UMAMI", "0b1e0000-1111-2222-3333-444455556666")
-    monkeypatch.setattr(web, "INVITE", "open-sesame")
+    monkeypatch.setattr(settings, "UMAMI", "0b1e0000-1111-2222-3333-444455556666")
+    monkeypatch.setattr(settings, "INVITE", "open-sesame")
     build(app)
     html = (app.parent / "out" / "index.html").read_text()
     assert html.index("history.replaceState") < html.index("umami") and 'data-exclude-hash="true"' in html
@@ -106,7 +106,7 @@ def test_the_page_can_have_two_servers(app, monkeypatch):
     out = app.parent / "out"
     (out / ".git").mkdir()
     monkeypatch.setattr(pages, "APP", app)
-    monkeypatch.setattr(pages, "library", lambda: (23516, 100))
+    monkeypatch.setattr(pages, "library_size", lambda: (23516, 100))
     monkeypatch.setattr(pages.sys, "argv", ["pages", str(out), "https://laptop.example/", SERVER])
     pages.main()
     assert f'data-server="https://laptop.example {SERVER}"' in (out / "index.html").read_text()

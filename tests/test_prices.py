@@ -4,7 +4,7 @@ from types import SimpleNamespace
 import pytest
 from google.genai import types
 
-from twice_told import cards, scenes
+from twice_told import cards, gemini, scenes
 from twice_told.prices import dollars
 
 DAY = date(2026, 12, 31)
@@ -43,7 +43,7 @@ def google(text="{}", finish="STOP", traffic="ON_DEMAND_FLEX", refused=None):
 @pytest.mark.parametrize("traffic, tier", [("ON_DEMAND_FLEX", "flex"), ("ON_DEMAND", "standard")])
 def test_scenes_and_cards_ask_for_half_price(module, key, traffic, tier, monkeypatch):
     client, sent = google(f'{{"{key}": []}}', traffic=traffic)
-    monkeypatch.setattr(scenes, "gemini", lambda: client)
+    monkeypatch.setattr(gemini, "gemini", lambda: client)
     answer = module.ask_gemini("text", "gemini-3.8-flash")
     assert answer == {key: [], "tokens_in": 1, "tokens_out": 5, "tier": tier}
     config = sent["config"]
@@ -56,14 +56,14 @@ def test_scenes_and_cards_ask_for_half_price(module, key, traffic, tier, monkeyp
 @pytest.mark.parametrize(
     "reply, error",
     [
-        ({"refused": "SAFETY"}, scenes.Blocked),
-        ({"refused": "PROHIBITED_CONTENT"}, scenes.Blocked),
-        ({"finish": "SAFETY"}, scenes.Blocked),
+        ({"refused": "SAFETY"}, gemini.Blocked),
+        ({"refused": "PROHIBITED_CONTENT"}, gemini.Blocked),
+        ({"finish": "SAFETY"}, gemini.Blocked),
         ({"finish": "MAX_TOKENS"}, ValueError),
         ({"text": ""}, ValueError),
     ],
 )
 def test_a_refusal_is_not_the_same_as_a_broken_answer(reply, error, monkeypatch):
-    monkeypatch.setattr(scenes, "gemini", lambda: google(**reply)[0])
+    monkeypatch.setattr(gemini, "gemini", lambda: google(**reply)[0])
     with pytest.raises(error):
-        scenes.ask_flex("text", "gemini-3.8-flash", "prompt", {})
+        gemini.ask_flex("text", "gemini-3.8-flash", "prompt", {})

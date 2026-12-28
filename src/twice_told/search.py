@@ -3,15 +3,13 @@
 The search finds the candidates quickly, then a model reads them and picks the best ones.
 """
 
-import sqlite3
 import string
 import sys
 
 import numpy as np
 
-from twice_told.clean import DB_PATH
-from twice_told.embed import embed
-from twice_told.evaluate import shorten
+from twice_told.embed import embed, shorten
+from twice_told.library import load_scenes
 from twice_told.rerank import MODEL, pick, rerank
 from twice_told.store import DIMENSIONS, nearest, qdrant
 
@@ -37,17 +35,8 @@ def search(story: str, limit: int = CANDIDATES) -> list[dict]:
 def find(vector: np.ndarray, limit: int = CANDIDATES, cards: bool = True, without: tuple[int, ...] = ()) -> list[dict]:
     """The scenes closest to a story that is already a vector, `without` some books."""
     points = nearest(qdrant(), vector, limit, cards, without=without)
-    db = sqlite3.connect(DB_PATH)
-    db.row_factory = sqlite3.Row
-    rows = db.execute(
-        "SELECT p.id, p.text, c.story, c.part, c.heading FROM passages p "
-        "JOIN chapters c ON c.book_id = p.book_id AND c.position = p.chapter "
-        f"WHERE p.id IN ({','.join('?' * len(points))})",
-        [p.id for p in points],
-    ).fetchall()
-    db.close()
-    details = {row["id"]: dict(row) for row in rows}
-    return [p.payload | details[p.id] | {"score": p.score} for p in points]
+    scenes = load_scenes([p.id for p in points])
+    return [scenes[p.id] | {"score": p.score} for p in points]
 
 
 def name(scene: dict) -> tuple[str, str, str]:

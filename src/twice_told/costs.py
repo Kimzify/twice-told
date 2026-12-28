@@ -6,40 +6,36 @@ This costs nothing: it reads the saved answers, which hold the tokens that Googl
 Google gives no count for vectors, so those are estimated from the length of the texts.
 """
 
-import json
-import sqlite3
+from dataclasses import dataclass
 from datetime import date, timedelta
 from pathlib import Path
 
 import numpy as np
 
 from twice_told import cards, embed, evaluate_rerank, make_eval, scenes
-from twice_told.clean import DB_PATH
-from twice_told.download import ROOT
+from twice_told.gemini import read_answer
+from twice_told.library import ROOT, open_db
 from twice_told.prices import CHEAP_UNTIL, FLEX, PRICES, dollars
 
 REPORT = ROOT / "COSTS.md"
+FLASH, LITE, PRO = "gemini-3.8-flash", "gemini-3.5-flash-lite", "gemini-3.1-pro-preview"
 
 CHARACTERS_PER_TOKEN = 4.24  # measured on all scenes, with the tokens counted for their cards
 FIRST_BOOKS = 5869  # scenes there were when the old embedding versions were compared
 INSTRUCTION_TRIAL = 1.4  # six instructions and the card trial on 600 scenes each, estimated
+CARD_LENGTH = 220  # characters in an average experience
 PER_SEARCH = 0.0131  # average of 60 test searches with 20 scenes
 
 
 def dollars_of(files: list[Path], model: str) -> float:
     """What these saved answers cost, at the price of the day each was made."""
-    total = 0.0
-    for file in files:
-        answer = json.loads(file.read_text(encoding="utf-8"))
-        total += dollars(answer, model, date.fromtimestamp(file.stat().st_mtime))
-    return total
+    return sum(dollars(read_answer(file), model, date.fromtimestamp(file.stat().st_mtime)) for file in files)
 
 
 def dollars_later(files: list[Path], model: str) -> float:
     """What the same answers would cost at half price, after the price of 3.8 Flash has doubled."""
     day = CHEAP_UNTIL + timedelta(days=1)
-    answers = (json.loads(file.read_text(encoding="utf-8")) for file in files)
-    return sum(dollars(answer | {"tier": FLEX}, model, day) for answer in answers)
+    return sum(dollars(read_answer(file) | {"tier": FLEX}, model, day) for file in files)
 
 
 def vectors(model: str, texts: int, characters: int) -> float:
@@ -49,74 +45,88 @@ def vectors(model: str, texts: int, characters: int) -> float:
     return tokens * PRICES[model][0] / 1e6
 
 
-def table(rows: list[tuple[str, str, int | str, float]]) -> str:
+@dataclass
+class Row:
+    part: str
+    model: str
+    requests: int | str
+    dollars: float
+
+
+def table(rows: list[Row]) -> str:
     lines = ["| Part | Model | Requests | Cost |", "|---|---|---|---|"]
-    for part, model, requests, dollars in rows:
-        n = f"{requests:,}" if isinstance(requests, int) else requests
-        lines.append(f"| {part} | {model} | {n} | ${dollars:.2f} |")
-    lines.append(f"| **Together** | | | **${sum(r[3] for r in rows):.2f}** |")
+    for row in rows:
+        requests = f"{row.requests:,}" if isinstance(row.requests, int) else row.requests
+        lines.append(f"| {row.part} | {row.model} | {requests} | ${row.dollars:.2f} |")
+    lines.append(f"| **Together** | | | **${total(rows):.2f}** |")
     return "\n".join(lines)
 
 
-def main() -> None:
-    db = sqlite3.connect(DB_PATH)
-    # Books that are cleaned but have no scenes yet have cost nothing.
-    books = db.execute("SELECT count(DISTINCT book_id) FROM passages").fetchone()[0]
-    lengths = dict(db.execute("SELECT id, length(text) FROM passages"))
-    db.close()
-    first = [n for i, n in lengths.items() if i <= FIRST_BOOKS]
+def total(rows: list[Row]) -> float:
+    return sum(row.dollars for row in rows)
+
+
+def saved(folder: Path, model: str = "") -> list[Path]:
+    return sorted((folder / model).glob("*.json"))
+
+
+def answer_rows() -> list[Row]:
+    """The scenes and the cards, which Gemini made once for the library."""
+    split, made = saved(scenes.ANSWERS, FLASH), saved(cards.ANSWERS, FLASH)
+    return [
+        Row("Split chapters into scenes", "3.8 Flash", len(split), dollars_of(split, FLASH)),
+        Row("Write the story cards", "3.8 Flash", len(made), dollars_of(made, FLASH)),
+    ]
+
+
+def vector_rows(lengths: dict[int, int]) -> list[Row]:
+    """The vectors of the library. `lengths` has the characters of every scene."""
     experiences = len(np.load(cards.vectors_path())["ids"])
-    old = embed.VECTORS / "gemini-embedding-2-d17794.npz", embed.VECTORS / "gemini-embedding-001.npz"
+    return [
+        Row("Vectors of the scenes*", "Embedding 2", len(lengths),
+            vectors(embed.MODEL, len(lengths), sum(lengths.values()))),
+        Row("Vectors of the cards*", "Embedding 2", experiences,
+            vectors(embed.MODEL, experiences, experiences * CARD_LENGTH)),
+    ]  # fmt: skip
 
-    def saved(folder: Path, model: str = "") -> list[Path]:
-        return sorted((folder / model).glob("*.json"))
 
-    flash, lite, pro = "gemini-3.8-flash", "gemini-3.5-flash-lite", "gemini-3.1-pro-preview"
-    split, made = saved(scenes.ANSWERS, flash), saved(cards.ANSWERS, flash)
-    card_length = 220  # characters in an average experience
-    library = [
-        ("Split chapters into scenes", "3.8 Flash", len(split), dollars_of(split, flash)),
-        ("Write the story cards", "3.8 Flash", len(made), dollars_of(made, flash)),
-        ("Vectors of the scenes*", "Embedding 2", len(lengths),
-         vectors(embed.MODEL, len(lengths), sum(lengths.values()))),
-        ("Vectors of the cards*", "Embedding 2", experiences,
-         vectors(embed.MODEL, experiences, experiences * card_length)),
-    ]
-    lite_split, pro_split = saved(scenes.ANSWERS, lite), saved(scenes.ANSWERS, pro)
+def trial_rows(lengths: dict[int, int]) -> list[Row]:
+    """Everything that was only made to compare and to measure."""
+    lite_split, pro_split = saved(scenes.ANSWERS, LITE), saved(scenes.ANSWERS, PRO)
     stories = saved(make_eval.ANSWERS)
-    ranked = {m: saved(evaluate_rerank.ANSWERS, m) for m in (flash, lite)}
-    tests = [
-        ("Compare models for splitting (*The Great Gatsby*)", "3.1 Pro, 3.5 Flash-Lite",
-         len(lite_split) + len(pro_split), dollars_of(lite_split, lite) + dollars_of(pro_split, pro)),
-        ("Write the first test stories", "3.8 Flash", len(stories), dollars_of(stories, flash)),
-        ("Compare embedding models on all scenes*", "Embedding 2, Embedding 001",
-         len(first) * len(old),
-         vectors(embed.MODEL, len(first), sum(first))
-         + vectors("gemini-embedding-001", len(first), sum(first))),
-        ("Compare embedding instructions, and try cards*", "Embedding 2", "about 11,000",
-         INSTRUCTION_TRIAL),
-        ("Test the reranker", "3.8 Flash", len(ranked[flash]), dollars_of(ranked[flash], flash)),
-        ("Test the cheaper reranker", "3.5 Flash-Lite", len(ranked[lite]),
-         dollars_of(ranked[lite], lite)),
-    ]
-    built, tested = sum(r[3] for r in library), sum(r[3] for r in tests)
-    vector_part = library[2][3] + library[3][3]
-    book, book_later = built / books, (dollars_later(split + made, flash) + vector_part) / books
+    ranked, ranked_lite = saved(evaluate_rerank.ANSWERS, FLASH), saved(evaluate_rerank.ANSWERS, LITE)
+    first = [n for i, n in lengths.items() if i <= FIRST_BOOKS]
+    compared = (embed.MODEL, "gemini-embedding-001")
+    return [
+        Row("Compare models for splitting (*The Great Gatsby*)", "3.1 Pro, 3.5 Flash-Lite",
+            len(lite_split) + len(pro_split), dollars_of(lite_split, LITE) + dollars_of(pro_split, PRO)),
+        Row("Write the first test stories", "3.8 Flash", len(stories), dollars_of(stories, FLASH)),
+        Row("Compare embedding models on all scenes*", "Embedding 2, Embedding 001",
+            len(first) * len(compared), sum(vectors(model, len(first), sum(first)) for model in compared)),
+        Row("Compare embedding instructions, and try cards*", "Embedding 2", "about 11,000", INSTRUCTION_TRIAL),
+        Row("Test the reranker", "3.8 Flash", len(ranked), dollars_of(ranked, FLASH)),
+        Row("Test the cheaper reranker", "3.5 Flash-Lite", len(ranked_lite), dollars_of(ranked_lite, LITE)),
+    ]  # fmt: skip
+
+
+def report(books: int, scene_count: int, library: list[Row], tests: list[Row], library_later: float) -> str:
+    """The text of COSTS.md. `library_later`: what the library would cost after the price has doubled."""
+    built, tested = total(library), total(tests)
     searches = "\n".join(
         f"| {n:,} | ${n * PER_SEARCH:,.2f} | ${n * PER_SEARCH * 2:,.2f} |" for n in (100, 1000, 10_000)
     )
     prices = "\n".join(f"| {m} | ${a:.2f} | {f'${b:.2f}' if b else '–'} |" for m, (a, b) in PRICES.items())
-    REPORT.write_text(f"""# What Twice Told costs
+    return f"""# What Twice Told costs
 
 Made by `python -m twice_told.costs` on {date.today():%d %B %Y}. Run it again after new work, instead of editing this file.
 
-**So far: about ${built + tested:.0f}.** ${built:.2f} built the library of {books} books ({len(lengths):,} scenes) and ${tested:.2f} went to tests and comparisons.
+**So far: about ${built + tested:.0f}.** ${built:.2f} built the library of {books} books ({scene_count:,} scenes) and ${tested:.2f} went to tests and comparisons.
 
 ## 1. Building the library (paid once)
 
 {table(library)}
 
-That is about ${book:.2f} for an average book. After 31 December 2026 a new book will cost about ${book_later:.2f}: the price of 3.8 Flash doubles, but scenes and cards are now asked for at half price (Flex), because they can wait.
+That is about ${built / books:.2f} for an average book. After 31 December 2026 a new book will cost about ${library_later / books:.2f}: the price of 3.8 Flash doubles, but scenes and cards are now asked for at half price (Flex), because they can wait.
 
 ## 2. Tests and comparisons (paid once)
 
@@ -148,7 +158,20 @@ Dollars per 1 million tokens. 3.8 Flash will cost twice as much after 31 Decembe
 - Hosting the website is not included, because it isn't online yet.
 
 **The real bill** is in the Google Cloud console under Billing → Reports. It also shows whether credits or the card paid.
-""", encoding="utf-8")
+"""
+
+
+def main() -> None:
+    with open_db() as db:
+        # Books that are cleaned but have no scenes yet have cost nothing.
+        books = db.execute("SELECT count(DISTINCT book_id) FROM passages").fetchone()[0]
+        lengths = {i: length for i, length in db.execute("SELECT id, length(text) FROM passages")}
+    answers, vectors_made, tests = answer_rows(), vector_rows(lengths), trial_rows(lengths)
+    library = answers + vectors_made
+    asked = saved(scenes.ANSWERS, FLASH) + saved(cards.ANSWERS, FLASH)
+    library_later = dollars_later(asked, FLASH) + total(vectors_made)
+    REPORT.write_text(report(books, len(lengths), library, tests, library_later), encoding="utf-8")
+    built, tested = total(library), total(tests)
     print(f"${built:.2f} library + ${tested:.2f} tests = ${built + tested:.2f}, written to {REPORT.name}")
 
 
