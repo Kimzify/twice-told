@@ -3,8 +3,7 @@
 /* Buttons: they rise a little under the mouse and go down when pressed */
 button,
 .shapes label,
-#tongue,
-#maker {
+#tongue {
   transition: translate .18s ease-out, background-color .18s, color .18s, box-shadow .18s, border-color .18s;
 }
 
@@ -12,7 +11,6 @@ button,
   .go:hover,
   .plain:hover,
   #back:hover,
-  #meet:hover,
   .thumb:hover,
   #give:hover,
   .shapes label:hover {
@@ -60,7 +58,6 @@ button,
 #mic:active,
 .plain:active,
 #back:active,
-#meet:active,
 .thumb:active,
 #give:active {
   translate: 0 1px;
@@ -68,20 +65,40 @@ button,
 }
 
 /* Meet the friends */
+/* A wooden sign, because it opens the wooden cabinet. It hangs from above, and on a phone it stands on the floor. */
 #meet {
   position: absolute;
-  top: 26px;
-  inset-inline-end: 30px;
+  top: 0;
+  inset-inline-end: 34px;
   border: 0;
-  border-radius: 11px 14px 10px 13px;
-  background: var(--page);
-  box-shadow: inset 0 0 0 1.5px #c9a066, 0 6px 16px #3a1c0c38;
-  padding: 8px 15px;
-  font-size: 14.5px;
+  border-radius: 8px;
+  padding: 0;
+  background: none;
 }
 
-#meet:hover {
-  background: #fae3ae;
+#meet svg {
+  display: block;
+  overflow: visible;
+  filter: drop-shadow(0 4px 4px #3a1c0c40);
+  transform-origin: 50% 0;
+  transition: transform .35s ease-out;
+}
+
+#meet text {
+  font: 700 18.5px var(--serif);
+}
+
+#meet .posts {
+  display: none;
+}
+
+#meet:hover svg,
+#meet:focus-visible svg {
+  transform: rotate(2.5deg);
+}
+
+#meet:active svg {
+  transform: rotate(-1deg);
 }
 
 /* The cabinet is painted on a canvas (render/cabinet.js). Only its words and buttons are here. */
@@ -344,36 +361,88 @@ button,
   }
 }
 
-/* Who made this: only on the first page, and quiet */
+/* Who made this: a paper tag on the floor. Only on the first page */
 #maker {
   position: absolute;
-  inset-inline-end: 30px;
-  bottom: 14px;
+  inset-inline-end: 34px;
+  bottom: 8px;
   display: none;
-  gap: 6px;
-  align-items: center;
-  padding: 5px 9px;
   border-radius: 8px;
-  background: #f6e9cdd9;
-  color: var(--soft);
-  font-size: 13px;
-  text-decoration: none;
 }
 
 .card:not(.away) ~ #maker {
-  display: flex;
+  display: block;
 }
 
-#maker:hover {
-  color: var(--rust);
+#maker svg {
+  display: block;
+  overflow: visible;
+  transform-origin: 17px 20px;
+  transition: transform .25s ease-out;
+}
+
+#maker text {
+  font: 700 15.5px var(--serif);
+}
+
+#maker:hover svg,
+#maker:focus-visible svg {
+  transform: rotate(-2.5deg);
+}
+
+/* The way to the pages to read: two books somebody left on the floor. The upper one lifts under the mouse. */
+#read {
+  position: absolute;
+  inset-inline-end: 34px;
+  bottom: 52px;
+  display: none;
+  border-radius: 8px;
+}
+
+.card:not(.away) ~ #read:not([hidden]) {
+  display: block;
+}
+
+#read svg {
+  display: block;
+  overflow: visible;
+}
+
+#read text {
+  font: 700 19px var(--serif);
+  letter-spacing: .02em;
+}
+
+#read .up {
+  transform-origin: 20px 46px;
+  transition: transform .25s ease-out;
+}
+
+#read:hover .up,
+#read:focus-visible .up {
+  transform: translateY(-3px) rotate(-3deg);
 }
 
 @media (max-width: 820px) {
   #meet {
     display: none;
     top: auto;
-    bottom: 12px;
-    inset-inline: 14px auto;
+    bottom: 10px;
+    inset-inline: 18px auto;
+  }
+
+  #meet svg {
+    width: 140px;
+    height: 64px;
+    transform-origin: 50% 100%;
+  }
+
+  #meet .ropes {
+    display: none;
+  }
+
+  #meet .posts {
+    display: block;
   }
 
   .card:not(.away) ~ #meet {
@@ -381,9 +450,31 @@ button,
   }
 
   #maker {
-    inset-inline-end: 14px;
+    inset-inline-end: 16px;
+    bottom: 12px;
   }
 
+  #maker svg {
+    width: 144px;
+    height: 32px;
+  }
+
+  #read {
+    inset-inline-end: 18px;
+    bottom: 48px;
+  }
+
+  #read svg {
+    width: 150px;
+    height: 60px;
+  }
+}
+
+/* On the smallest phones, and above an open keyboard, there is no floor left: the books would cover the card. */
+@media (max-width: 820px) and (max-height: 640px) {
+  .card:not(.away) ~ #read:not([hidden]) {
+    display: none;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -395,7 +486,9 @@ button,
 
   button,
   .shapes label,
-  #maker {
+  #maker svg,
+  #meet svg,
+  #read .up {
     transition: none;
   }
 

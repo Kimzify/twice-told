@@ -160,9 +160,9 @@ export function turnTo(i, now, reducedMotion = false) {
     state.shown = i;
     const [title, by] = lines();
     title.replaceChildren(createElement('span', r.title), createElement('i'));
-    by.replaceChildren(createElement('span', `${r.author}, ${placeName(r.place)}`), createElement('i'));
+    by.replaceChildren(createElement('span', `Told first by ${r.author}, ${placeName(r.place)}`), createElement('i'));
     b.classList.toggle('example', Boolean(state.own));
-    b.querySelector('.yours b').textContent = state.own ? 'These scenes are not for your story' : 'Your story';
+    b.querySelector('.yours b').textContent = state.own ? 'These scenes are not for your story' : 'Told again by you';
     const ownStory = state.own
       ? `This preview is not connected to the search yet. It shows what was found for an example: \u201c${currentStory().story}\u201d`
       : currentStory().story;

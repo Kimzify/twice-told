@@ -192,6 +192,7 @@ export function initPage() {
     home();
   };
   $('#maker').onclick = () => click('github');
+  $('#read').onclick = () => click('scenes to read');
   $('#play').onclick = () => {
     if (state.playing) {
       state.playing = false;

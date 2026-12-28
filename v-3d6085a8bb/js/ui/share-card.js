@@ -97,6 +97,7 @@ export function setRows(g, parts, w, h) {
   }
 }
 
+const ADDRESS = 'kimzify.github.io/twice-told';
 const cut = (text, most) => ([...text].length > most ? [...text].slice(0, most).join('').replace(/\s\S*$/, '') + ' \u2026' : text);
 
 export function paintCard(shape, r, quote, mine) {
@@ -141,15 +142,19 @@ export function paintCard(shape, r, quote, mine) {
     g.fillText(row.t, !wide ? x + bw / 2 : row.rtl ? x + bw : x, top + row.y);
   }
 
-  // The name, small, at the end.
-  const s = wide ? 28 : 36;
-  const fy = shape === 'story' ? h - 208 : h - (wide ? 40 : 34);
+  // The name at the end, and where to find it: the picture travels without a link.
+  const s = wide ? 46 : 58;
+  const fy = shape === 'story' ? h - 208 : h - (wide ? 72 : 34);
   g.direction = 'ltr';
   g.textAlign = 'left';
   g.font = `700 ${s}px ${SERIF}`;
-  const left = wide ? x : (w - g.measureText('Twice Told').width - s) / 2;
+  const left = wide ? x : 70;
   g.fillStyle = CREAM;
   g.fillText('Twice Told', left + s, fy);
+  g.font = `500 ${wide ? 22 : 30}px ${UI}`;
+  g.textAlign = wide ? 'left' : 'right'; // on the wide card the friends stand at the right, so it goes below the name
+  g.fillStyle = GOLD;
+  g.fillText(ADDRESS, wide ? x : w - left, wide ? fy + 38 : fy);
   g.restore();
   star(g, left + s * 0.36, fy - s * 0.3, s * 0.44, GOLD);
 

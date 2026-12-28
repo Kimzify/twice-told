@@ -5,6 +5,7 @@ import { bindBooks, getStarArt, getTomes } from './render/books.js';
 import { forgetPages } from './render/glass.js';
 import { getStool, getTableArt, getTwigArt, initLibrary, newSearch } from './render/library.js';
 import { loadCastArt } from './render/stage-gl.js';
+import { initBrand } from './ui/brand.js';
 import { initFeedback } from './ui/feedback.js';
 import { initFriends } from './ui/friends.js';
 import { initLive } from './ui/live-search.js';
@@ -38,6 +39,7 @@ async function main() {
   state.library = readLibrary(document.body.dataset) ?? state.library;
 
   prepareArt().catch(e => problem('pictures', { why: e?.name ?? 'unknown' }));
+  initBrand();
   initStoryForm();
   initShare();
   initFriends();

@@ -35,7 +35,7 @@ import { BOOKW, COVERS, cover, getStarArt, openBook } from './books.js';
 import { SIZE, hatAt } from './cast.js';
 import { drawGlass, glassAt, holdGlass } from './glass.js';
 import { enact } from './flair.js';
-import { gapIn, getRoom, getRoomScale, getTableArt, getTwigArt, spine } from './library.js';
+import { drawSign, gapIn, getRoom, getRoomScale, getTableArt, getTwigArt, spine } from './library.js';
 import { act, also, perform } from './stage-gl.js';
 
 const FLIES = Array.from({ length: 44 }, (_, i) => ({
@@ -490,6 +490,7 @@ export function drawRoom(c, dpr) {
   const x0 = cam.x - cam.w / 2;
   const y0 = cam.y - cam.h / 2;
   c.drawImage(room, x0 * BK, y0 * BK, cam.w * BK, cam.h * BK, x0, y0, cam.w, cam.h);
+  drawSign(c);
 
   const books = order.map(i => ({ i, b: bookAt(i, t) }));
   for (const i of order) {
