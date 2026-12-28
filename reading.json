@@ -1,0 +1,473 @@
+{
+ "updated": "2026-12-28",
+ "themes": [
+  {
+   "slug": "losing-a-parent",
+   "name": "losing a parent",
+   "short": "The moment the news comes, and the strange days after it.",
+   "about": "Four scenes from classic books about the death of a parent: how the news comes, the first night, and feeling guilty when life goes on.",
+   "intro": "Grief in these four scenes is not tidy. A boy cries, and then checks in the mirror how sad he looks. A man falls asleep as soon as he hears. A girl feels ashamed when a sunrise still makes her happy.",
+   "scenes": [
+    {
+     "scene": 7235,
+     "book": 766,
+     "title": "David Copperfield",
+     "author": "Charles Dickens",
+     "where": "Chapter 9",
+     "about": "David is at boarding school when the headmaster’s wife asks him to sit down next to her. He expects a parcel from home. Later he notices something he is almost ashamed of: he feels important among the other boys.",
+     "quote": "‘Because,’ said she, ‘I grieve to tell you that I hear this morning your mama is very ill.’\n\nA mist rose between Mrs. Creakle and me, and her figure seemed to move in it for an instant. Then I felt the burning tears run down my face, and it was steady again.\n\n‘She is very dangerously ill,’ she added.\n\nI knew all now.\n\n‘She is dead.’\n\nThere was no need to tell me so. I had already broken out into a desolate cry, and felt an orphan in the wide world."
+    },
+    {
+     "scene": 17645,
+     "book": 767,
+     "title": "Agnes Grey",
+     "author": "Anne Brontë",
+     "where": "Chapter 18",
+     "about": "Agnes works as a governess, far from her family. A letter says that her father is very ill, and she travels home as fast as she can. She arrives late in the evening, and nobody is in bed.",
+     "quote": "My mother and sister both met me in the passage—sad—silent—pale! I was so much shocked and terror-stricken that I could not speak, to ask the information I so much longed yet dreaded to obtain.\n\n“Agnes!” said my mother, struggling to repress some strong emotion.\n\n“Oh, Agnes!” cried Mary, and burst into tears.\n\n“How is he?” I asked, gasping for the answer.\n\n“Dead!”\n\nIt was the reply I had anticipated: but the shock seemed none the less tremendous."
+    },
+    {
+     "scene": 29767,
+     "book": 39585,
+     "title": "The Journal of a Disappointed Man",
+     "author": "W. N. P. Barbellion",
+     "where": "Diary, 1911",
+     "about": "This one really happened. The young man who wrote this diary under the name Barbellion sits up with his family while his father dies upstairs. He writes down the times.",
+     "quote": "12.00. Went to bed. H—— and the others lit a fire and we have all sat around it silent, listening to its murmur. Every one felt cold. Dad has been unconscious for over an hour.\n\n1.45 a.m. Heard a noise, then heard Mother coming downstairs past my bedroom door with some one—sobbing. I knew it must be all over. H——was helping her down. Waited in my bedroom in the dark for three parts of an hour, when H—— came up, opened the door slowly and said, \"He's gone, old man.\" It was a tremendous relief to know that since he had to die his sufferings and cruel plight were over. Fell asleep from sheer exhaustion and slept soundly."
+    },
+    {
+     "scene": 6069,
+     "book": 45,
+     "title": "Anne of Green Gables",
+     "author": "L. M. Montgomery",
+     "where": "Chapter 37",
+     "about": "Matthew was not Anne’s father, but he and his sister gave her a home. After the funeral, she finds that flowers and jokes still make her glad, and it feels like a betrayal.",
+     "quote": "Anne, new to grief, thought it almost sad that it could be so—that they could go on in the old way without Matthew. She felt something like shame and remorse when she discovered that the sunrises behind the firs and the pale pink buds opening in the garden gave her the old inrush of gladness when she saw them—that Diana’s visits were pleasant to her and that Diana’s merry words and ways moved her to laughter and smiles"
+    }
+   ]
+  },
+  {
+   "slug": "growing-apart-from-a-friend",
+   "name": "growing apart from a friend",
+   "short": "No big fight, just two people who are no longer close.",
+   "about": "Four scenes from classic books about friendships that end: a wedding, a last walk, and friends who no longer speak when they meet.",
+   "intro": "Books have many scenes about lost love, and fewer about lost friends. In these four, a friendship ends because of a wedding, a decision, or something that nobody will talk about.",
+   "scenes": [
+    {
+     "scene": 23693,
+     "book": 51,
+     "title": "Anne of the Island",
+     "author": "L. M. Montgomery",
+     "where": "Chapter 28",
+     "about": "Anne’s best friend since childhood is getting married in five days. Anne is the bridesmaid, and she is happy for her. She also looks at the light in Diana’s window and knows that it will soon be gone.",
+     "quote": "Anne was enjoying the excitement of the various preparations, but under it all she carried a little heartache. She was, in a sense, losing her dear old chum; Diana’s new home would be two miles from Green Gables, and the old constant companionship could never be theirs again. Anne looked up at Diana’s light and thought how it had beaconed to her for many years; but soon it would shine through the summer twilights no more. Two big, painful tears welled up in her gray eyes.\n\n“Oh,” she thought, “how horrible it is that people have to grow up—and marry—and change!”"
+    },
+    {
+     "scene": 9005,
+     "book": 4217,
+     "title": "A Portrait of the Artist as a Young Man",
+     "author": "James Joyce",
+     "where": "Chapter 5",
+     "about": "Stephen and his closest friend take a long evening walk and talk about faith, mothers and love. Nothing goes wrong. In the middle of it, Stephen understands that this friendship is over.",
+     "quote": "Away then: it is time to go. A voice spoke softly to Stephen’s lonely heart, bidding him go and telling him that his friendship was coming to an end. Yes; he would go. He could not strive against another. He knew his part.\n\n—Probably I shall go away, he said.\n\n—Where? Cranly asked.\n\n—Where I can, Stephen said.\n\n—Yes, Cranly said. It might be difficult for you to live here now. But is it that makes you go?\n\n—I have to go, Stephen answered."
+    },
+    {
+     "scene": 10682,
+     "book": 174,
+     "title": "The Picture of Dorian Gray",
+     "author": "Oscar Wilde",
+     "where": "Chapter 14",
+     "about": "Alan and Dorian were always seen together. Now they don’t speak, and people can only guess why. Alan has even given up the music that brought them together.",
+     "quote": "They had been great friends once, five years before—almost inseparable, indeed. Then the intimacy had come suddenly to an end. When they met in society now, it was only Dorian Gray who smiled: Alan Campbell never did."
+    },
+    {
+     "scene": 22264,
+     "book": 2814,
+     "title": "Dubliners",
+     "author": "James Joyce",
+     "where": "“A Painful Case”",
+     "about": "Mr Duffy spends his evenings talking with a married woman, his only friend. When she wants more than talk, he ends it, on a cold walk through the park. A few days later, the things he lent her come back.",
+     "quote": "It was cold autumn weather but in spite of the cold they wandered up and down the roads of the Park for nearly three hours. They agreed to break off their intercourse: every bond, he said, is a bond to sorrow. When they came out of the Park they walked in silence towards the tram; but here she began to tremble so violently that, fearing another collapse on her part, he bade her good-bye quickly and left her. A few days later he received a parcel containing his books and music."
+    }
+   ]
+  },
+  {
+   "slug": "first-day-at-a-new-school",
+   "name": "the first days at a new school",
+   "short": "Everybody knows the rules except you.",
+   "about": "Four scenes from classic books about being new at a school: arriving in the dark, learning the language, and losing your home on the first day.",
+   "intro": "Four children arrive somewhere new. One is met with kindness, one learns a language with a whole class of beginners, and one hides under a bed. Two of these stories are true.",
+   "scenes": [
+    {
+     "scene": 2800,
+     "book": 1260,
+     "title": "Jane Eyre",
+     "author": "Charlotte Brontë",
+     "where": "Chapter 5",
+     "about": "Jane is ten, and has travelled alone all day to a school she has never seen. It is raining, and it is dark. A tall lady puts a hand on her shoulder.",
+     "quote": "“She had better be put to bed soon; she looks tired: are you tired?” she asked, placing her hand on my shoulder.\n\n“A little, ma’am.”\n\n“And hungry too, no doubt: let her have some supper before she goes to bed, Miss Miller. Is this the first time you have left your parents to come to school, my little girl?”\n\nI explained to her that I had no parents."
+    },
+    {
+     "scene": 28636,
+     "book": 10376,
+     "title": "American Indian Stories",
+     "author": "Zitkala-Sa",
+     "where": "“The Cutting of My Long Hair”",
+     "about": "A true story. Zitkala-Sa was a small Dakota girl when she was sent to a boarding school far from her mother. On the first day she hears that her long hair will be cut, and hides.",
+     "quote": "I cried aloud, shaking my head all the while until I felt the cold blades of the scissors against my neck, and heard them gnaw off one of my thick braids. Then I lost my spirit. Since the day I was taken from my mother I had suffered extreme indignities. People had stared at me. I had been tossed about in the air like a wooden puppet. And now my long hair was shingled like a coward's! In my anguish I moaned for my mother, but no one came to comfort me."
+    },
+    {
+     "scene": 29445,
+     "book": 20885,
+     "title": "The Promised Land",
+     "author": "Mary Antin",
+     "where": "Chapter 10",
+     "about": "Also true. Mary came from Russia to America and started school without knowing English, in a class with much smaller children. Her whole class fights with the word “the”.",
+     "quote": "But we stuck—stuck fast—at the definite article; and sometimes the lesson resolved itself into a species of lingual gymnastics, in which we all looked as if we meant to bite our tongues off. Miss Nixon was pretty, and she must have looked well with her white teeth showing in the act; but at the time I was too solemnly occupied to admire her looks. I did take great pleasure in her smile of approval, whenever I pronounced well;"
+    },
+    {
+     "scene": 7314,
+     "book": 766,
+     "title": "David Copperfield",
+     "author": "Charles Dickens",
+     "where": "Chapter 16",
+     "about": "David has lived through things that the other boys at his new school can’t imagine, and he is afraid that they will notice. After the first day he goes home to a quiet house, where somebody asks how it was.",
+     "quote": "Agnes was in the drawing-room, waiting for her father, who was detained by someone in his office. She met me with her pleasant smile, and asked me how I liked the school. I told her I should like it very much, I hoped; but I was a little strange to it at first."
+    }
+   ]
+  },
+  {
+   "slug": "homesickness",
+   "name": "being homesick",
+   "short": "A smell, a strip of blue sky, a number on the inside of a desk.",
+   "about": "Four scenes from classic books about missing home: The Wind in the Willows, A Portrait of the Artist as a Young Man, Tom Sawyer and Mrs. Spring Fragrance.",
+   "intro": "Homesickness often starts with something small. For a mole it is a smell. For a boy at boarding school it is a number that he changes every day.",
+   "scenes": [
+    {
+     "scene": 11469,
+     "book": 289,
+     "title": "The Wind in the Willows",
+     "author": "Kenneth Grahame",
+     "where": "Chapter 5",
+     "about": "Mole left his little house one spring morning and never looked back. On a winter night he passes near it and catches its smell. His friend is too far ahead to hear him call. Later, he can’t hold it in any longer.",
+     "quote": "“I know it’s a—shabby, dingy little place,” he sobbed forth at last, brokenly: “not like—your cosy quarters—or Toad’s beautiful hall—or Badger’s great house—but it was my own little home—and I was fond of it—and I went away and forgot all about it—and then I smelt it suddenly—on the road, when I called and you wouldn’t listen, Rat—and everything came back to me with a rush—and I wanted it!—O dear, O dear!—and when you wouldn’t turn back, Ratty—and I had to leave it, though I was smelling it all the time—I thought my heart would break."
+    },
+    {
+     "scene": 8878,
+     "book": 4217,
+     "title": "A Portrait of the Artist as a Young Man",
+     "author": "James Joyce",
+     "where": "Chapter 1",
+     "about": "Stephen is one of the youngest boys at his school. He keeps the number of days until Christmas inside his desk.",
+     "quote": "Sitting in the study hall he opened the lid of his desk and changed the number pasted up inside from seventyseven to seventysix. But the Christmas vacation was very far away: but one time it would come because the earth moved round always."
+    },
+    {
+     "scene": 30358,
+     "book": 62940,
+     "title": "Mrs. Spring Fragrance",
+     "author": "Sui Sin Far",
+     "where": "“The Sing Song Woman”",
+     "about": "Ah Oi is an actress in an American Chinatown, and is usually the cheerful one. Today she lies on the floor, looks at a small piece of sky, and thinks of the sea.",
+     "quote": "She seemed to have lost her usually merry spirits. For the first time since she had left her home her thoughts were seriously with the past, and she longed with a great longing for the Chinese Sea, the boats, and the wet, blowing sands."
+    },
+    {
+     "scene": 14682,
+     "book": 74,
+     "title": "The Adventures of Tom Sawyer",
+     "author": "Mark Twain",
+     "where": "Chapter 14",
+     "about": "Three boys have run away to live as pirates on an island. All day it is wonderful. Then it gets dark. One of them carefully asks if they might go home some day, and the others laugh at him, although Tom feels the same.",
+     "quote": "But when the shadows of night closed them in, they gradually ceased to talk, and sat gazing into the fire, with their minds evidently wandering elsewhere. The excitement was gone, now, and Tom and Joe could not keep back thoughts of certain persons at home who were not enjoying this fine frolic as much as they were. Misgivings came; they grew troubled and unhappy; a sigh or two escaped, unawares. By and by Joe timidly ventured upon a roundabout “feeler” as to how the others might look upon a return to civilization—not right now, but"
+    }
+   ]
+  },
+  {
+   "slug": "fighting-with-a-brother-or-sister",
+   "name": "fighting with a brother or sister",
+   "short": "They know exactly what hurts you most.",
+   "about": "Three scenes from classic books about fights between brothers and sisters: Little Women, The Mill on the Floss and Middlemarch.",
+   "intro": "Nobody can make you as angry as somebody you grew up with. Here is a burned book, some dead rabbits, and a grown woman whose little sister still tells her what to do.",
+   "scenes": [
+    {
+     "scene": 2103,
+     "book": 514,
+     "title": "Little Women",
+     "author": "Louisa May Alcott",
+     "where": "Chapter 8",
+     "about": "Jo has worked on her book for years, and there is only one copy. Now it is gone. Her little sister Amy was not allowed to come along to the theatre the day before.",
+     "quote": "“Scold as much as you like, you’ll never see your silly old book again,” cried Amy, getting excited in her turn.\n\n“Why not?”\n\n“I burned it up.”"
+    },
+    {
+     "scene": 9029,
+     "book": 6688,
+     "title": "The Mill on the Floss",
+     "author": "George Eliot",
+     "where": "Book 1, Chapter 5",
+     "about": "Maggie could hardly wait for her brother to come home from school. She forgot to feed his rabbits, and they are dead. He has just given her a present.",
+     "quote": "“Yes, but I forgot—and I couldn’t help it, indeed, Tom. I’m so very sorry,” said Maggie, while the tears rushed fast.\n\n“You’re a naughty girl,” said Tom, severely, “and I’m sorry I bought you the fish-line. I don’t love you.”\n\n“Oh, Tom, it’s very cruel,” sobbed Maggie. “I’d forgive you, if you forgot anything—I wouldn’t mind what you did—I’d forgive you and love you.”"
+    },
+    {
+     "scene": 1320,
+     "book": 145,
+     "title": "Middlemarch",
+     "author": "George Eliot",
+     "where": "Chapter 72",
+     "about": "Dorothea wants to help somebody, and her whole family thinks that it is a bad idea. Her younger sister explains to her, very calmly, that she always gets into trouble when she does what she wants.",
+     "quote": "“Now, Dodo, do listen to what James says,” said Celia, “else you will be getting into a scrape. You always did, and you always will, when you set about doing as you please. And I think it is a mercy now after all that you have got James to think for you. He lets you have your plans, only he hinders you from being taken in. And that is the good of having a brother instead of a husband. A husband would not let you have your plans.”\n\n“As if I wanted a husband!” said Dorothea. “I only want not to have my feelings checked at every turn.” Mrs. Casaubon was still undisciplined enough to burst into angry tears."
+    }
+   ]
+  },
+  {
+   "slug": "feeling-embarrassed",
+   "name": "feeling embarrassed",
+   "short": "In front of everybody, or in front of the one person who matters.",
+   "about": "Four scenes from classic books about embarrassing moments: Great Expectations, The Diary of a Nobody, Pride and Prejudice and Tom Sawyer.",
+   "intro": "Most of these are funny to read. None of them is funny for the person it happens to.",
+   "scenes": [
+    {
+     "scene": 4093,
+     "book": 1400,
+     "title": "Great Expectations",
+     "author": "Charles Dickens",
+     "where": "Chapter 8",
+     "about": "Pip has just played cards with a rich girl who laughed at his hands and his boots. He had never thought about them before. Now he is alone in the yard, and can’t think of anything else.",
+     "quote": "I took the opportunity of being alone in the courtyard to look at my coarse hands and my common boots. My opinion of those accessories was not favourable. They had never troubled me before, but they troubled me now, as vulgar appendages."
+    },
+    {
+     "scene": 19034,
+     "book": 1026,
+     "title": "The Diary of a Nobody",
+     "author": "George and Weedon Grossmith",
+     "where": "Chapter 18",
+     "about": "Mr. Pooter is proud of his invitation to a ball. He has treated his friends to supper and champagne, because he believes that it is all free. Then the waiter taps him on the shoulder.",
+     "quote": "I don’t think I was ever so surprised in my life, and had only sufficient breath to inform him that I had received a private invitation, to which he answered that he was perfectly well aware of that; but that the invitation didn’t include eatables and drinkables."
+    },
+    {
+     "scene": 3296,
+     "book": 1342,
+     "title": "Pride and Prejudice",
+     "author": "Jane Austen",
+     "where": "Chapter 55",
+     "about": "Mrs. Bennet wants to leave her eldest daughter alone with a rich young man. So she winks at her other daughters, and thinks that nobody notices.",
+     "quote": "Mrs. Bennet sat looking and winking at Elizabeth and Catherine for a considerable time, without making any impression on them. Elizabeth would not observe her; and when at last Kitty did, she very innocently said, “What is the matter, mamma? What do you keep winking at me for? What am I to do?”\n\n“Nothing, child, nothing. I did not wink at you.”"
+    },
+    {
+     "scene": 14767,
+     "book": 74,
+     "title": "The Adventures of Tom Sawyer",
+     "author": "Mark Twain",
+     "where": "Chapter 33",
+     "about": "Tom and Huck have just crawled out of a cave. They are pushed straight into a room full of people in their best clothes.",
+     "quote": "The place was grandly lighted, and everybody that was of any consequence in the village was there. The Thatchers were there, the Harpers, the Rogerses, Aunt Polly, Sid, Mary, the minister, the editor, and a great many more, and all dressed in their best. The widow received the boys as heartily as any one could well receive two such looking beings. They were covered with clay and candle-grease. Aunt Polly blushed crimson with humiliation, and frowned and shook her head at Tom. Nobody suffered half as much as the two boys did, however."
+    }
+   ]
+  },
+  {
+   "slug": "feeling-guilty",
+   "name": "feeling guilty",
+   "short": "A lie, a cruel joke, and a conscience that is wrong.",
+   "about": "Three scenes from classic books about guilt and owning up: Great Expectations, Emma and Adventures of Huckleberry Finn.",
+   "intro": "In these scenes a boy admits a lie, a woman hears what her joke did, and another boy feels guilty about the best thing he ever does.",
+   "scenes": [
+    {
+     "scene": 4099,
+     "book": 1400,
+     "title": "Great Expectations",
+     "author": "Charles Dickens",
+     "where": "Chapter 9",
+     "about": "Pip came home from a strange visit and told his family wild lies about it. Now he sits down in the ashes next to Joe, the only one he can’t lie to.",
+     "quote": "“It’s a terrible thing, Joe; it ain’t true.”\n\n“What are you telling of, Pip?” cried Joe, falling back in the greatest amazement. “You don’t mean to say it’s—”\n\n“Yes I do; it’s lies, Joe.”\n\n“But not all of it? Why sure you don’t mean to say, Pip, that there was no black welwet co—eh?” For, I stood shaking my head. “But at least there was dogs, Pip? Come, Pip,” said Joe, persuasively, “if there warn’t no weal-cutlets, at least there was dogs?”\n\n“No, Joe.”\n\n“A dog?” said Joe. “A puppy? Come?”\n\n“No, Joe, there was nothing at all of the kind.”"
+    },
+    {
+     "scene": 10534,
+     "book": 158,
+     "title": "Emma",
+     "author": "Jane Austen",
+     "where": "Chapter 43",
+     "about": "At a picnic, Emma made a joke about a poor, talkative neighbour, and everybody heard it. She tries to laugh it off. An old friend does not let her.",
+     "quote": "Emma recollected, blushed, was sorry, but tried to laugh it off.\n\n“Nay, how could I help saying what I did?—Nobody could have helped it. It was not so very bad. I dare say she did not understand me.”"
+    },
+    {
+     "scene": 71,
+     "book": 76,
+     "title": "Adventures of Huckleberry Finn",
+     "author": "Mark Twain",
+     "where": "Chapter 16",
+     "about": "Huck is helping Jim to escape from slavery. Everybody has taught him that this is stealing, so his conscience hurts. Readers can see what he can’t: that his conscience is wrong, and he is right.",
+     "quote": "I couldn’t get that out of my conscience, no how nor no way. It got to troubling me so I couldn’t rest; I couldn’t stay still in one place. It hadn’t ever come home to me before, what this thing was that I was doing. But now it did; and it stayed with me, and scorched me more and more."
+    }
+   ]
+  },
+  {
+   "slug": "losing-a-pet",
+   "name": "losing a pet",
+   "short": "“Only an animal”, says somebody who never had one.",
+   "about": "Four scenes from classic books about the death or loss of a pet: Little Women, David Copperfield, Agnes Grey and Cranford.",
+   "intro": "A canary, and three dogs. One of the dogs was loved by nobody except its owner.",
+   "scenes": [
+    {
+     "scene": 2128,
+     "book": 514,
+     "title": "Little Women",
+     "author": "Louisa May Alcott",
+     "where": "Chapter 11",
+     "about": "The sisters try a week without any work. Beth forgets to feed her canary. She is the gentlest of the four, and she can’t forgive herself.",
+     "quote": "“It’s all my fault, I forgot him, there isn’t a seed or a drop left. Oh, Pip! Oh, Pip! How could I be so cruel to you?” cried Beth, taking the poor thing in her hands and trying to restore him."
+    },
+    {
+     "scene": 7671,
+     "book": 766,
+     "title": "David Copperfield",
+     "author": "Charles Dickens",
+     "where": "Chapter 53",
+     "about": "David’s young wife is dying upstairs. Her old dog, who has been with her since before the wedding, wants to go to her.",
+     "quote": "More restless than he was, he crawls out of his house, and looks at me, and wanders to the door, and whines to go upstairs.\n\n‘Not tonight, Jip! Not tonight!’\n\nHe comes very slowly back to me, licks my hand, and lifts his dim eyes to my face.\n\n‘Oh, Jip! It may be, never again!’\n\nHe lies down at my feet, stretches himself out as if to sleep, and with a plaintive cry, is dead."
+    },
+    {
+     "scene": 17637,
+     "book": 767,
+     "title": "Agnes Grey",
+     "author": "Anne Brontë",
+     "where": "Chapter 17",
+     "about": "Agnes works in a house where nobody is kind to her except a little dog. The family gives him away, to a man who is known for his cruelty.",
+     "quote": "The first may seem a trifle, but it cost me many a tear: Snap, my little dumb, rough-visaged, but bright-eyed, warm-hearted companion, the only thing I had to love me, was taken away,"
+    },
+    {
+     "scene": 17482,
+     "book": 394,
+     "title": "Cranford",
+     "author": "Elizabeth Gaskell",
+     "where": "Chapter 10",
+     "about": "Carlo barked and snapped at the whole town for years. When he dies, the others are over it in a week. Mrs Jamieson is not.",
+     "quote": "We were all sorry for Carlo, the old familiar friend who had snapped at us for so many years;"
+    }
+   ]
+  },
+  {
+   "slug": "money-worries",
+   "name": "worrying about money",
+   "short": "Counting it again does not make it more.",
+   "about": "Three scenes from classic books about having too little money: The Gift of the Magi, The Promised Land and Martin Eden.",
+   "intro": "Being poor is told here in small things: the pennies, the day the rent is due, and the one good suit.",
+   "scenes": [
+    {
+     "scene": 22963,
+     "book": 7256,
+     "title": "The Gift of the Magi",
+     "author": "O. Henry",
+     "where": "Opening",
+     "about": "It is the day before Christmas. Della has saved for months to buy her husband a present, and she counts what she has.",
+     "quote": "One dollar and eighty-seven cents. That was all. And sixty cents of it was in pennies. Pennies saved one and two at a time by bulldozing the grocer and the vegetable man and the butcher until one’s cheeks burned with the silent imputation of parsimony that such close dealing implied. Three times Della counted it. One dollar and eighty-seven cents. And the next day would be Christmas."
+    },
+    {
+     "scene": 29509,
+     "book": 20885,
+     "title": "The Promised Land",
+     "author": "Mary Antin",
+     "where": "Chapter 17",
+     "about": "A true story. Mary’s family is poor, and the landlady comes on Saturdays. So the best morning of the week starts with fear.",
+     "quote": "Of course I awoke on Saturday morning with the no-school feeling; but the grim thing that leaped to its feet and glowered down on me, while the rest of my consciousness was still yawning on its back, was the Mrs.-Hutch-is-coming-and-there's-no-rent feeling."
+    },
+    {
+     "scene": 8190,
+     "book": 1056,
+     "title": "Martin Eden",
+     "author": "Jack London",
+     "where": "Chapter 25",
+     "about": "Martin wants to become a writer, and every story comes back. He takes his only good suit to the pawnshop. Without it, he can’t visit the woman he loves.",
+     "quote": "His plight was desperate for him to do this, for it cut him off from Ruth. He had no second-best suit that was presentable, and though he could go to the butcher and the baker, and even on occasion to his sister’s, it was beyond all daring to dream of entering the Morse home so disreputably apparelled."
+    }
+   ]
+  },
+  {
+   "slug": "an-unhappy-marriage",
+   "name": "an unhappy marriage",
+   "short": "The moment when somebody sees what they have done.",
+   "about": "Four scenes from classic books about unhappy marriages, by Edith Wharton, Anne Brontë and George Gissing.",
+   "intro": "When these books were written, it was very hard to leave a marriage. The four women in these scenes each understand, in a quiet moment, how unhappy they are.",
+   "scenes": [
+    {
+     "scene": 24153,
+     "book": 166,
+     "title": "Summer",
+     "author": "Edith Wharton",
+     "where": "Chapter 18",
+     "about": "Charity has just married the much older man who raised her, because she saw no other way. From the window of the hotel she sees the lake where she was happy with somebody else.",
+     "quote": "The sight of it had roused her for the first time to a realization of what she had done. Even the feeling of the ring on her hand had not brought her this sharp sense of the irretrievable. For an instant the old impulse of flight swept through her; but it was only the lift of a broken wing."
+    },
+    {
+     "scene": 7905,
+     "book": 969,
+     "title": "The Tenant of Wildfell Hall",
+     "author": "Anne Brontë",
+     "where": "Chapter 31",
+     "about": "Helen’s father has died. Her husband is annoyed, because her sadness is not pleasant for him. She writes in her diary what she can’t tell anybody.",
+     "quote": "I am tired out with his injustice, his selfishness and hopeless depravity. I wish a milder word would do; I am no angel, and my corruption rises against it. My poor father died last week: Arthur was vexed to hear of it, because he saw that I was shocked and grieved, and he feared the circumstance would mar his comfort."
+    },
+    {
+     "scene": 28026,
+     "book": 4313,
+     "title": "The Odd Women",
+     "author": "George Gissing",
+     "where": "Chapter 19",
+     "about": "Monica’s husband is jealous, and wants to know where she is at every moment. She leaves him a note on the table in the hall, and goes out to walk for an hour.",
+     "quote": "“Your behaviour seems to me very weak, very unmanly. You make us both miserable, and quite without cause. I can only say as I have said before, that things will never be better until you come to think of me as your free companion, not as your bond-woman. If you can’t do this, you will make me wish that I had never met you, and in the end I am sure it won’t be possible for us to go on living together.”"
+    },
+    {
+     "scene": 17664,
+     "book": 767,
+     "title": "Agnes Grey",
+     "author": "Anne Brontë",
+     "where": "Chapter 23",
+     "about": "Rosalie married for a title and a big house. Now she begs her old governess to stay another day, although the two never had much in common.",
+     "quote": "It was no slight additional proof of her unhappiness, that she should so cling to the consolation of my presence, and earnestly desire the company of one whose general tastes and ideas were so little congenial to her own"
+    }
+   ]
+  },
+  {
+   "slug": "meeting-an-old-love-again",
+   "name": "meeting an old love again",
+   "short": "Five years later, or eight, or twenty.",
+   "about": "Four scenes about seeing a former love again after years, from Persuasion, The Great Gatsby, Washington Square and Katherine Mansfield.",
+   "intro": "What do you say to somebody who was once everything to you? In these four scenes, mostly nothing that makes sense.",
+   "scenes": [
+    {
+     "scene": 6110,
+     "book": 105,
+     "title": "Persuasion",
+     "author": "Jane Austen",
+     "where": "Chapter 7",
+     "about": "Eight years ago Anne loved him, and let others talk her out of it. Now he comes in for two minutes to say good morning to her sister.",
+     "quote": "Her eye half met Captain Wentworth’s, a bow, a curtsey passed; she heard his voice; he talked to Mary, said all that was right, said something to the Miss Musgroves, enough to mark an easy footing; the room seemed full, full of persons and voices, but a few minutes ended it. Charles shewed himself at the window, all was ready, their visitor had bowed and was gone, the Miss Musgroves were gone too, suddenly resolving to walk to the end of the village with the sportsmen: the room was cleared, and Anne might finish her breakfast as she could.\n\n“It is over! it is over!” she repeated to herself again and again, in nervous gratitude. “The worst is over!”"
+    },
+    {
+     "scene": 5563,
+     "book": 64317,
+     "title": "The Great Gatsby",
+     "author": "F. Scott Fitzgerald",
+     "where": "Chapter 5",
+     "about": "Gatsby bought a huge house and filled it with parties, all in the hope of this afternoon. When it comes, he almost breaks a clock.",
+     "quote": "“We’ve met before,” muttered Gatsby. His eyes glanced momentarily at me, and his lips parted with an abortive attempt at a laugh. Luckily the clock took this moment to tilt dangerously at the pressure of his head, whereupon he turned and caught it with trembling fingers, and set it back in place. Then he sat down, rigidly, his elbow on the arm of the sofa and his chin in his hand.\n\n“I’m sorry about the clock,” he said."
+    },
+    {
+     "scene": 27251,
+     "book": 2870,
+     "title": "Washington Square",
+     "author": "Henry James",
+     "where": "Chapter 35",
+     "about": "He left her when he heard that she would not be rich. Many years later he is back in her living room. She looks at him, and is surprised by what she feels.",
+     "quote": "It seemed to be he, and yet not he; it was the man who had been everything, and yet this person was nothing. How long ago it was—how old she had grown—how much she had lived!"
+    },
+    {
+     "scene": 30126,
+     "book": 44385,
+     "title": "Bliss, and Other Stories",
+     "author": "Katherine Mansfield",
+     "where": "“A Dill Pickle”",
+     "about": "She sees him in a café after six years. He says that he would know her voice among all others. She also remembers how he always interrupted her, and he has just done it again.",
+     "quote": "But she was thinking how well she remembered that trick of his—the trick of interrupting her—and of how it used to exasperate her six years ago."
+    }
+   ]
+  }
+ ]
+}

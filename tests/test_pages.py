@@ -9,6 +9,7 @@ HTML = """<html><head>
   <title>Twice Told: a test</title>
   <link rel="stylesheet" href="css/base.css">
 </head><body><p>the <body> of</p>
+<a id="read" href="scenes/" hidden>Scenes</a><p>This is a preview. Nothing you type is sent.</p>
 <script type="module" src="js/main.js"></script></body></html>"""
 SERVER = "https://server.example"
 
@@ -17,6 +18,7 @@ SERVER = "https://server.example"
 def app(tmp_path, monkeypatch):
     monkeypatch.setattr(pages, "OPEN", False)
     files = {"index.html": HTML, "privacy.html": "ask: {contact}", "css/base.css": "a", "js/main.js": "b", "assets/mori.webp": "c", "data/examples.json": "[]"}
+    files["reading.html"] = "<title>{title}</title>{tags}<h1>{heading}</h1>{body}"
     for name, text in files.items():
         file = tmp_path / "app" / name
         file.parent.mkdir(parents=True, exist_ok=True)
@@ -56,11 +58,16 @@ def test_search_engines_find_the_page_only_when_it_is_open(app, monkeypatch):
     facts = json.loads(html.split('ld+json">')[1].split("</script>")[0])
     assert facts["image"] == "https://somebody.example/library/assets/preview.jpg"
     assert "<loc>https://somebody.example/library/</loc>" in (out / "sitemap.xml").read_text()
+    assert '<a id="read" href="scenes/">' in html and "<noscript>" in html and "This is a preview" not in html
+    assert (out / "scenes/index.html").exists() and (out / "llms.txt").exists()
+    assert (out / f"{pages.INDEXNOW}.txt").read_text() == pages.INDEXNOW
 
     monkeypatch.setattr(pages, "OPEN", False)
     build(app)
     html = (out / "index.html").read_text()
     assert "noindex" in html and "canonical" not in html and not (out / "sitemap.xml").exists()
+    assert 'href="scenes/" hidden' in html and "<noscript>" not in html
+    assert not any((out / name).exists() for name in ("scenes", "books", "about", "llms.txt", f"{pages.INDEXNOW}.txt"))
 
 
 def test_the_privacy_page_is_published_too(app, monkeypatch):

@@ -10,6 +10,8 @@ server writes into the page (web.py: connect) is written here once, and is as ol
 Browsers keep the files of GitHub Pages for 10 minutes. The code is therefore in a folder named after its
 content, so a browser never mixes old and new files. The folder of the last version stays, for browsers
 that still have the last page.
+
+While the site is open to everybody, the pages to read are made too (reading.py).
 """
 
 import hashlib
@@ -21,11 +23,17 @@ import sys
 from html import escape
 from pathlib import Path
 
+from twice_told import reading
 from twice_told.pack import SKIP
-from twice_told.web import APP, OPEN, PAGE, PAGE_URL, PRIVACY, connect, library, with_contact
+from twice_told.web import APP, OPEN, PAGE, PAGE_URL, PRIVACY, connect, library, statistics, with_contact
 
 GOOGLE = os.environ.get("GOOGLE_SITE_VERIFICATION", "")  # shows Google Search Console that the page is ours
 HIDE = '<meta name="robots" content="noindex, nofollow">'
+# Bing and others read a file with this name before they believe that a message about new pages is from us
+# (https://www.indexnow.org). It is no secret: everybody can see it. deploy/page.sh sends the message.
+INDEXNOW = "6f0c1d5b9a7e4c38b2d1e6a4f7905c83"
+PREVIEW_NOTE = "This is a preview. Nothing you type is sent."
+LIVE_NOTE = "Processed by Google Gemini."  # the same as NOTE in live-search.js, for readers without scripts
 
 # The invite is in the part of the address after #, which browsers never send to a server. It is taken out
 # of the address before anything else runs, so the statistics and a shared screen don't show it. When
@@ -37,10 +45,6 @@ TAKE_INVITE = """<script>
     }
     addEventListener('hashchange', () => location.reload());
   </script>"""
-
-SITEMAP = """<?xml version="1.0" encoding="UTF-8"?>
-<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"><url><loc>{address}</loc></url></urlset>
-"""
 
 README = """# The page of Twice Told
 
@@ -90,6 +94,10 @@ def introduce(html: str, books: int) -> str:
 def published(html: str, folder: str, server: str, scenes: int, books: int) -> str:
     """The page for another address: where the server is, and where the code is."""
     html = connect(html, scenes, books)
+    html = html.replace(PREVIEW_NOTE, LIVE_NOTE)
+    if OPEN and PAGE_URL:
+        html = html.replace('id="read" href="scenes/" hidden', 'id="read" href="scenes/"', 1)
+        html = html.replace("</body>", f"  {reading.without_script(scenes, books)}\n</body>", 1)
     html = html.replace("<body ", f'<body data-server="{server}" ', 1)
     html = html.replace("data-website-id=", 'data-exclude-hash="true" data-website-id=', 1)
     html = re.sub(r'(href|src)="(css|js)/', rf'\1="{folder}/\2/', html)
@@ -113,10 +121,13 @@ def build(app: Path, out: Path, server: str, size: tuple[int, int]) -> str:
     before.write_text(published(html, folder, server, *size), encoding="utf-8")
     private = (app / PRIVACY.name).read_text(encoding="utf-8")
     (out / PRIVACY.name).write_text(with_contact(private), encoding="utf-8")
-    sitemap = out / "sitemap.xml"  # one address, for Google Search Console
-    sitemap.unlink(missing_ok=True)
+    for part in ("scenes", "books", "about"):
+        shutil.rmtree(out / part, ignore_errors=True)
+    for name in ("sitemap.xml", "llms.txt", f"{INDEXNOW}.txt"):
+        (out / name).unlink(missing_ok=True)
     if OPEN and PAGE_URL:
-        sitemap.write_text(SITEMAP.format(address=escape(PAGE_URL)), encoding="utf-8")
+        reading.write(app, out, PAGE_URL, size[0], statistics())
+        (out / f"{INDEXNOW}.txt").write_text(INDEXNOW, encoding="utf-8")
     (out / "README.md").write_text(README, encoding="utf-8")
     (out / ".nojekyll").touch()  # GitHub must hand out the files as they are
     return folder

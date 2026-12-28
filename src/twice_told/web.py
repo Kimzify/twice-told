@@ -244,14 +244,19 @@ def library() -> tuple[int, int]:
     return counts
 
 
+def statistics() -> str:
+    """Counts visits without cookies. The page never gives it a word of the story."""
+    if not re.fullmatch(r"[0-9a-f-]{36}", UMAMI):
+        return ""
+    # async: where Umami is slow or blocked, the page must not wait for it.
+    return f'<script async src="https://cloud.umami.is/script.js" data-website-id="{UMAMI}"></script>'
+
+
 def connect(html: str, scenes: int, books: int) -> str:
     """The page marked as live, with the real size of the library for its captions."""
     live = f'<body data-live="true" data-scenes="{scenes}" data-books="{books}" data-unit="books"'
     html = re.sub(r"<body\b", live, html, count=1)
-    if re.fullmatch(r"[0-9a-f-]{36}", UMAMI):
-        # Counts visits without cookies. The page never gives it a word of the story.
-        # async: where Umami is slow or blocked, the page must not wait for it.
-        script = f'<script async src="https://cloud.umami.is/script.js" data-website-id="{UMAMI}"></script>'
+    if script := statistics():
         html = html.replace("</head>", f"  {script}\n</head>", 1)
     return html
 

@@ -36,6 +36,8 @@ deploy/setup.sh
 
 5. Optional, to be found on Google: search engines may show the page when `TWICE_TOLD_OPEN=1`, and are told to stay away otherwise. To tell Google about it, open [Search Console](https://search.google.com/search-console), add the address of the page as a "URL prefix", choose "HTML tag", and write the code in `site.env` as `GOOGLE_SITE_VERIFICATION`. Run `deploy/page.sh`, press Verify, then hand in `sitemap.xml` and ask for indexing.
 
+   While the site is open, `deploy/page.sh` also publishes pages to read, made by `src/twice_told/reading.py`: scenes by subject (`reading.json`), the list of books, how it works, and `llms.txt` for AI assistants. They need no JavaScript, because most AI assistants don't run it. After each publish the script tells Bing and others through [IndexNow](https://www.indexnow.org) which pages to read again. Google does not take part in that, and finds new pages through the sitemap. There is no `robots.txt`: it only counts at the root of `github.io`, and without one everybody may read everything.
+
 6. In the Google Cloud console, under Billing → Budgets & alerts, make a budget. Choose one with a spend cap if it can be chosen for Gemini.
 
 ## Every new version
