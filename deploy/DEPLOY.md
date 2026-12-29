@@ -30,13 +30,21 @@ gcloud auth application-default login
 deploy/setup.sh
 ```
 
-3. For the page: write its address in `site.env` as `TWICE_TOLD_PAGE`, such as `https://<name>.github.io/<repository>/`, with / at the end. `deploy/page.sh` puts the page in the branch `gh-pages` of that repository, which must be public. After the first time, turn on Pages for that branch in the settings on GitHub. Without this setting, the server shows the page itself.
+3. For the page: write its address in `site.env` as `TWICE_TOLD_PAGE`, such as `https://<name>.github.io/<repository>/`, with / at the end. `deploy/page.sh` puts the page in the branch `gh-pages` of this repository, which must be public. After the first time, turn on Pages for that branch in the settings on GitHub. Without this setting, the server shows the page itself.
+
+   With your own domain, `TWICE_TOLD_PAGE` is `https://<domain>/`, and `deploy/page.sh` tells GitHub the name in the file `CNAME`. Where you bought the domain, first add these DNS records: four `A` records for `@` with 185.199.108.153, 185.199.109.153, 185.199.110.153 and 185.199.111.153 ([GitHub's list](https://docs.github.com/en/pages/configuring-a-custom-domain-for-your-github-pages-site/managing-a-custom-domain-for-your-github-pages-site), which also has the `AAAA` records), and a `CNAME` record from `www` to `<name>.github.io`. At Cloudflare, set them to "DNS only". The server only answers the page at the address it knows, so change it there too, without a new version of the program:
+
+```bash
+gcloud run services update twice-told --region europe-west4 --update-env-vars TWICE_TOLD_PAGE=https://<domain>/
+```
+
+   Then turn on "Enforce HTTPS" in the settings of Pages. The old address sends people on. Browsers remember invites and saved stories for each address, so friends must open the invite link again.
 
 4. Optional, for visitor statistics: make a free account on [Umami Cloud](https://cloud.umami.is), add a website, and write its Website ID in `site.env`.
 
 5. Optional, to be found on Google: search engines may show the page when `TWICE_TOLD_OPEN=1`, and are told to stay away otherwise. To tell Google about it, open [Search Console](https://search.google.com/search-console), add the address of the page as a "URL prefix", choose "HTML tag", and write the code in `site.env` as `GOOGLE_SITE_VERIFICATION`. Run `deploy/page.sh`, press Verify, then hand in `sitemap.xml` and ask for indexing.
 
-   While the site is open, `deploy/page.sh` also publishes pages to read, made by `src/twice_told/reading.py`: scenes by subject (`reading.json`), the list of books, how it works, and `llms.txt` for AI assistants. They need no JavaScript, because most AI assistants don't run it. After each publish the script tells Bing and others through [IndexNow](https://www.indexnow.org) which pages to read again. Google does not take part in that, and finds new pages through the sitemap. There is no `robots.txt`: it only counts at the root of `github.io`, and without one everybody may read everything.
+   While the site is open, `deploy/page.sh` also publishes pages to read, made by `src/twice_told/reading.py`: scenes by subject (`reading.json`), the list of books, how it works, and `llms.txt` for AI assistants. They need no JavaScript, because most AI assistants don't run it. After each publish the script tells Bing and others through [IndexNow](https://www.indexnow.org) which pages to read again. Google does not take part in that, and finds new pages through the sitemap. There is no `robots.txt`: without one everybody may read everything.
 
 6. In the Google Cloud console, under Billing → Budgets & alerts, make a budget. Choose one with a spend cap if it can be chosen for Gemini.
 

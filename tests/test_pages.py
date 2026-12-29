@@ -113,3 +113,13 @@ def test_the_page_can_have_two_servers(app, monkeypatch):
     monkeypatch.setattr(pages.sys, "argv", ["pages", str(out), SERVER, 'https://x" onload="'])
     with pytest.raises(SystemExit):
         pages.main()
+
+
+def test_github_learns_our_own_domain(app, monkeypatch):
+    name = app.parent / "out" / "CNAME"
+    monkeypatch.setattr(settings, "PAGE_URL", "https://somebody.example/")
+    build(app)
+    assert name.read_text() == "somebody.example\n"
+    monkeypatch.setattr(settings, "PAGE_URL", "https://somebody.github.io/library/")
+    build(app)
+    assert not name.exists()

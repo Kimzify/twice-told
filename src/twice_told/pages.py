@@ -21,6 +21,7 @@ import shutil
 import sys
 from html import escape
 from pathlib import Path
+from urllib.parse import urlsplit
 
 from twice_told import reading, settings
 from twice_told.front import (
@@ -55,7 +56,7 @@ TAKE_INVITE = """<script>
 
 README = """# The page of Twice Told
 
-The published files of https://kimzify.github.io/twice-told/. They are made by a program, so changes here are lost with the next version.
+The published files of https://twicetoldstory.com/. They are made by a program, so changes here are lost with the next version.
 
 The code is in the branch main: https://github.com/Kimzify/twice-told
 """
@@ -136,6 +137,12 @@ def build(app: Path, out: Path, server: str, size: tuple[int, int]) -> str:
         reading.write(app, out, settings.PAGE_URL, size[0], statistics())
         (out / f"{INDEXNOW}.txt").write_text(INDEXNOW, encoding="utf-8")
     (out / "README.md").write_text(README, encoding="utf-8")
+    # GitHub reads the name of our own domain from this file. Without the file, it forgets the domain.
+    host = urlsplit(settings.PAGE_URL).netloc
+    if host and not host.endswith(".github.io"):
+        (out / "CNAME").write_text(f"{host}\n", encoding="utf-8")
+    else:
+        (out / "CNAME").unlink(missing_ok=True)
     (out / ".nojekyll").touch()  # GitHub must hand out the files as they are
     return folder
 

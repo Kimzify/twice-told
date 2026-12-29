@@ -1,17 +1,16 @@
 #!/bin/bash
-# Put the current page on GitHub Pages: in the branch gh-pages of the repository that the address names. The server: deploy.sh.
+# Put the current page on GitHub Pages: in the branch gh-pages of this repository. The server: deploy.sh.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 set -a; . ./cloud.env; . ./site.env; set +a
 [ -n "${TWICE_TOLD_PAGE:-}" ] || { echo "TWICE_TOLD_PAGE in site.env is empty"; exit 1; }
-name=$(basename "$TWICE_TOLD_PAGE")
 number=$(gcloud projects describe "$GOOGLE_CLOUD_PROJECT" --format "value(projectNumber)")
 server=https://twice-told-$number.europe-west4.run.app
 
 # A copy of that branch only. It shares no history with the code in main, and is only ever sent to gh-pages.
 if [ ! -d .page/.git ]; then
   git init --quiet --initial-branch gh-pages .page
-  git -C .page remote add origin "https://github.com/Kimzify/$name.git"
+  git -C .page remote add origin "$(git remote get-url origin)"
 fi
 git -C .page pull --quiet --ff-only origin gh-pages 2>/dev/null || [ -z "$(git -C .page ls-remote origin gh-pages)" ]
 # Your own computer first (laptop.sh), when it has an address. Without quotes, because it can be empty.
