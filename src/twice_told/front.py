@@ -14,7 +14,7 @@ from twice_told.search import HIDDEN
 APP = ROOT / "design" / "app"
 PAGE, PRIVACY = APP / "index.html", APP / "privacy.html"
 MAKER = "https://github.com/Kimzify"
-COFFEE = "https://buymeacoffee.com/"
+COFFEE = "https://ko-fi.com/"
 
 
 def library_size() -> tuple[int, int]:
@@ -34,8 +34,9 @@ def statistics() -> str:
 
 
 def coffee() -> str:
-    """The address of our page at Buy Me a Coffee, or nothing. The setting may be the name of the page or the whole address."""
-    found = re.fullmatch(r"(?:(?:https?://)?(?:www\.)?buymeacoffee\.com/)?([\w-][\w.-]*)/?", settings.COFFEE, re.ASCII)
+    """The address of our page at Ko-fi, or nothing. The setting may be the name of the page or the whole address."""
+    # Ko-fi does not say which characters a name can have. No dots: then the address of another website is no name.
+    found = re.fullmatch(r"(?:(?:https?://)?(?:www\.)?ko-fi\.com/)?([\w-]+)/?", settings.COFFEE, re.ASCII)
     return COFFEE + found[1] if found else ""
 
 

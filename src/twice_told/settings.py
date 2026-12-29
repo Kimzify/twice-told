@@ -3,7 +3,7 @@
     TWICE_TOLD_INVITE   a secret. Only people who opened /join/<secret> get in. Needed online.
     TWICE_TOLD_OPEN     1: everybody may search. Guests (people without an invite) get fewer searches
     TWICE_TOLD_CONTACT  the email address on the privacy page
-    TWICE_TOLD_COFFEE   the name of our page at Buy Me a Coffee. Without it, nothing on the site mentions one
+    TWICE_TOLD_COFFEE   the name of our page at Ko-fi. Without it, nothing on the site mentions one
     TWICE_TOLD_HOSTS    the names the site answers to, with commas between them. Needed online.
     TWICE_TOLD_PAGE     the address of the page when it is somewhere else (pages.py). This is then only the server
     TWICE_TOLD_LIMIT    paid searches a day, for everyone together

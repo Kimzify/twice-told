@@ -1,4 +1,4 @@
-"""The cup on the first page: a link to our page at Buy Me a Coffee, which is only there when we have one."""
+"""The cup on the first page: a link to our page at Ko-fi, which is only there when we have one."""
 
 import re
 
@@ -23,21 +23,21 @@ def test_without_an_address_everything_stays_hidden():
     front.check_coffee()  # an empty setting is fine
 
 
-@pytest.mark.parametrize("start", ["", "buymeacoffee.com/", "www.buymeacoffee.com/", "https://buymeacoffee.com/", "https://www.buymeacoffee.com/"])
+@pytest.mark.parametrize("start", ["", "ko-fi.com/", "www.ko-fi.com/", "https://ko-fi.com/", "https://www.ko-fi.com/"])
 @pytest.mark.parametrize("end", ["", "/"])
 def test_the_setting_is_the_name_or_the_whole_address(monkeypatch, start, end):
     monkeypatch.setattr(settings, "COFFEE", start + NAME + end)
     front.check_coffee()
-    assert front.coffee() == f"https://buymeacoffee.com/{NAME}"
+    assert front.coffee() == f"https://ko-fi.com/{NAME}"
     html = front.with_coffee(CUP + LINE)
-    assert f'<a id="coffee" href="https://buymeacoffee.com/{NAME}" target="_blank">' in html
+    assert f'<a id="coffee" href="https://ko-fi.com/{NAME}" target="_blank">' in html
     assert '<li id="coffee">' in html and "hidden" not in html
 
 
 @pytest.mark.parametrize(
     "wrong",
-    [constants.COFFEE, "https://buymeacoffee.com/", "https://buymeacoffee.com.evil.example/me", "https://evil.example/buymeacoffee.com/me",
-     "two words", "<name>", 'me" onclick="', "me?ref=1", "me/shop", "javascript:alert(1)", ".."],
+    [constants.COFFEE, "https://ko-fi.com/", "https://ko-fi.com.evil.example/me", "https://evil.example/ko-fi.com/me",
+     "another.example", "two words", "<name>", 'me" onclick="', "me?ref=1", "me/shop", "javascript:alert(1)", ".."],
 )  # fmt: skip
 def test_a_wrong_address_is_never_shown_and_stops_the_start(monkeypatch, wrong):
     monkeypatch.setattr(settings, "COFFEE", wrong)
@@ -72,7 +72,7 @@ def test_the_published_pages_follow_the_setting(app, monkeypatch):
         assert 'id="coffee" hidden' in (app / name).read_text()
     monkeypatch.setattr(settings, "COFFEE", NAME)
     pages.main()
-    assert f'href="https://buymeacoffee.com/{NAME}"' in (app / "index.html").read_text()
+    assert f'href="https://ko-fi.com/{NAME}"' in (app / "index.html").read_text()
     assert '<li id="coffee">' in (app / "privacy.html").read_text()
 
 
@@ -84,16 +84,16 @@ def test_the_example_can_not_be_published(app, monkeypatch):
 
 
 @in_design
-def test_the_page_has_one_cup_and_no_part_of_the_other_company(monkeypatch):
+def test_the_page_has_one_cup_and_loads_nothing_from_ko_fi():
     html = web.PAGE.read_text(encoding="utf-8")
     private = web.PRIVACY.read_text(encoding="utf-8")
     assert html.count('<a id="coffee" hidden') == 1 and private.count('<li id="coffee" hidden>') == 1
     (link,) = re.findall(r'<a id="coffee".*?</a>', html, re.S)
-    assert 'target="_blank"' in link and "noopener" in link and 'aria-label="Buy me a coffee' in link
+    assert 'target="_blank"' in link and "noopener" in link and 'aria-label="Buy me a coffee (opens Ko-fi in a new tab)"' in link
     files = [f for f in web.APP.rglob("*") if f.suffix in (".html", ".js", ".css")]
     for file in files:
         text = file.read_text(encoding="utf-8").lower()
-        assert "buymeacoffee.com" not in text and "example.com/buy" not in text, file.name
+        assert "ko-fi.com" not in text and "example.com/buy" not in text, file.name
 
 
 @in_design

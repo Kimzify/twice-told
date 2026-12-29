@@ -73,7 +73,7 @@ Before opening it: make the budget from step 6 above. The privacy page sends peo
 
 ### Buy me a coffee
 
-A cup on the first page can lead to your page at [Buy Me a Coffee](https://buymeacoffee.com). Write the name of that page in `site.env` as `TWICE_TOLD_COFFEE`, then run `deploy/page.sh`. The cup and the line about it on the privacy page appear together. To take both away, empty the setting and run it again. A name that can't be right stops the publishing. It is a normal link: nothing from Buy Me a Coffee is loaded, and Umami only counts `click: buy me a coffee`. In the free test (`--test`) the cup leads to an example address, which can't be published.
+A cup on the first page can lead to your page at [Ko-fi](https://ko-fi.com). Write the name of that page in `site.env` as `TWICE_TOLD_COFFEE`, then run `deploy/page.sh`. The cup and the line about it on the privacy page appear together. To take both away, empty the setting and run it again. A name that can't be right stops the publishing. It is a normal link: nothing from Ko-fi is loaded, and Umami only counts `click: buy me a coffee`. In the free test (`--test`) the cup leads to an example address, which can't be published.
 
 ## Search on your own computer
 
