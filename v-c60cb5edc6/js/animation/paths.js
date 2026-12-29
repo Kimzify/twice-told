@@ -2,7 +2,7 @@
 
 import { clamp, io, lerp, prog, soft } from '../math.js';
 import { state } from '../state.js';
-import { DESK, FOLIO, LUMA, PIP, READ, launch, way } from './timeline.js';
+import { DESK, FOLIO, LUMA, PIP, PIP_HOME, READ, launch, way } from './timeline.js';
 
 const FOLIO_STEP = 56; // how far Folio stands from the books
 const FOLIO_JUMP = 64; // the upper book is higher than Folio can reach
@@ -54,8 +54,8 @@ export function planPaths(st = state) {
   st.paths = {
     // Pip stops a step away from the book, because the glass goes between them.
     pip: [
-      [0, 1548, 1136],
-      [0.7, 1548, 1136],
+      [0, PIP_HOME, 1136],
+      [0.7, PIP_HOME, 1136],
       ...at(1).flatMap((s, n) => [
         [when(1)[n] - 0.5, s.x + PIP_STEP, 1136],
         [when(1)[n] + 0.12, s.x + PIP_STEP, 1136],

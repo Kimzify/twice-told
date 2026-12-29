@@ -6,7 +6,7 @@ import { REST } from '../animation/antics.js';
 import { blink } from './brush.js';
 import { nichePath } from './cabinet.js';
 import { CAST } from './cast.js';
-import { ground } from './draw-scene.js';
+import { ground } from './light.js';
 import { enact, poseAt } from './flair.js';
 import { also, perform } from './stage-gl.js';
 

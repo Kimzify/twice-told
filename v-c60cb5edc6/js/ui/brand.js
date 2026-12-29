@@ -1,8 +1,8 @@
-/* The name of the site on the first page. On a large screen it is a wooden sign in the window (render/library.js),
+/* The name of the site on the first page. On a large screen it is a wooden sign in the window (render/furniture.js),
    which stays there during the search. On a phone the window is behind the card, so there the name is the title of the card. */
 
 import { $ } from '../state.js';
-import { hangSign } from '../render/library.js';
+import { hangSign } from '../render/furniture.js';
 
 export function initBrand() {
   const phone = matchMedia('(max-width: 820px)'); // the same width as in the css

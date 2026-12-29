@@ -1,11 +1,11 @@
 /* Plays the act of a friend: the pose of this moment, and everything that flies around it. Used when the mouse
    is over a friend in the library and in the cabinet. Measured in units of the room; `k` makes it larger. */
 
-import { TAU, hash, lerp, prog, soft } from '../math.js';
+import { TAU, hash, prog, soft } from '../math.js';
 import { ANTICS, REST, dropAt, inkAt } from '../animation/antics.js';
 import { folioArm, moriArms } from './arms.js';
 import { COVERS, getStarArt, getTomes } from './books.js';
-import { halo } from './draw-scene.js';
+import { halo } from './light.js';
 import { drawGlass, holdGlass } from './glass.js';
 import { act, also, anchor } from './stage-gl.js';
 

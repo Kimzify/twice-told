@@ -1,7 +1,7 @@
 /* The watercolour brush: every shape is a wash of colour, then a line of ink.
    Also provides sprite caching, textured fills, limbs, ribbons, blinking, faces, and painted extras. */
 
-import { TAU, hash, lerp, mix, noise, random } from '../math.js';
+import { TAU, hash, mix, noise, random } from '../math.js';
 import { state } from '../state.js';
 
 export const SEPIA = '#54331f';

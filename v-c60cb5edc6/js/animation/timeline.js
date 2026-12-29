@@ -16,6 +16,7 @@ export const CH = 1.32;
 export const NOOK_TOP = 86; // how high a load stands on Nook
 export const FOLIO = 1054;
 export const PIP = 1314;
+export const PIP_HOME = 1400; // on the first page: under the table, left of the pile of books (pile.css)
 export const LUMA = 1195;
 export const INKI = 1450; // places at the table while they read
 

@@ -6,16 +6,22 @@ import { READ } from './timeline.js';
 
 export const ROOM_W = 2400;
 export const ROOM_H = 1350;
+const FLOOR = 1150; // where the friends on the floor stand
+const PILE = h => (h > 640 ? 84 : 52); // the height of the books on a phone, with the room under them: two rows, or one
 
 export function camera(t, st = state) {
   const aspect = st.view.w / st.view.h;
   const narrow = st.view.narrow;
   const fit = (x, y, h, w) => ({ x, y, h: Math.max(h, w / aspect) });
 
+  // Phones: the friends on the floor stand right above the pile of books (pile.css), also on a low one.
+  const start = fit(1245, 700, 900, 600);
+  if (narrow) start.y = FLOOR - (st.view.h / 2 - PILE(st.view.h)) * (start.h / st.view.h);
+
   const shots = narrow
     ? [
-        [0, fit(1245, 700, 900, 600)],
-        [1.1, fit(1245, 700, 900, 600)],
+        [0, start],
+        [1.1, start],
         [2.2, fit(1780, 760, 900, 600)],
         [3, fit(1640, 740, 900, 600)],
         [READ - 4.4, fit(700, 740, 900, 600)],

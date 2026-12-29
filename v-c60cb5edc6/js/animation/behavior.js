@@ -3,7 +3,7 @@
 import { clamp, hash, lerp, prog, pulse, soft } from '../math.js';
 import { state } from '../state.js';
 import { folioAt, lumaAt, moriAt, pipAt } from './paths.js';
-import { AGAIN, READ, bookAt, launch, nookAt, pulls, reads, rounds, winners } from './timeline.js';
+import { AGAIN, PIP_HOME, READ, bookAt, launch, nookAt, pulls, reads, rounds, winners } from './timeline.js';
 
 // Something worth looking at. `n` changes about once a second, so everyone chooses anew independently.
 export function sight(n, s, t, st = state) {
@@ -12,7 +12,7 @@ export function sight(n, s, t, st = state) {
   const spot = o => o && [o.x, o.y - 60];
 
   if (t <= 0.02) {
-    return r < 0.3 ? null : r < 0.55 ? [480, 760] : r < 0.7 ? [1215, 1080] : r < 0.85 ? [1264, 900] : [1548, 1050];
+    return r < 0.3 ? null : r < 0.55 ? [480, 760] : r < 0.7 ? [1215, 1080] : r < 0.85 ? [1264, 900] : [PIP_HOME, 1050];
   }
   if (t < 1.5) return [lerp(700, 1264, prog(t, 0.1, 1)), 880];
   if (t < READ - 0.9) {

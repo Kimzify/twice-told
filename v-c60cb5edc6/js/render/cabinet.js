@@ -4,7 +4,7 @@
 import { TAU, hash } from '../math.js';
 import { SEPIA, box, canvas, el, ln, sh, star, tomePaint, warm } from './brush.js';
 import { COVERS } from './books.js';
-import { paintBook } from './library.js';
+import { paintBook } from './room.js';
 
 const OAK = '#a3602f';
 const DARK = '#572b15';

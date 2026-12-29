@@ -3,8 +3,10 @@
 import { state } from './state.js';
 import { bindBooks, getStarArt, getTomes } from './render/books.js';
 import { forgetPages } from './render/glass.js';
-import { getStool, getTableArt, getTwigArt, initLibrary, newSearch } from './render/library.js';
+import { getStool, getTableArt, getTwigArt } from './render/furniture.js';
+import { initLibrary, newSearch } from './render/library.js';
 import { loadCastArt } from './render/stage-gl.js';
+import { initCoffee } from './ui/coffee.js';
 import { initBrand } from './ui/brand.js';
 import { initFeedback } from './ui/feedback.js';
 import { initFriends } from './ui/friends.js';
@@ -40,6 +42,7 @@ async function main() {
 
   prepareArt().catch(e => problem('pictures', { why: e?.name ?? 'unknown' }));
   initBrand();
+  initCoffee();
   initStoryForm();
   initShare();
   initFriends();

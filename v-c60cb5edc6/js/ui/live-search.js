@@ -5,7 +5,7 @@
 import { $, state } from '../state.js';
 import { READ } from '../animation/timeline.js';
 import { enter, isGuest, send } from './server.js';
-import { clearStory, hint, hush, longEnough } from './story-form.js';
+import { clearStory, examples, hint, hush, longEnough } from './story-form.js';
 import { click, problem, track } from './track.js';
 
 export const FAR = 1e6;
@@ -47,8 +47,6 @@ export async function refusal(reply) {
   const { detail } = await reply.json().catch(() => ({}));
   return detail === 'you' ? 'you' : 'full';
 }
-
-const examples = () => state.data.stories.filter(s => s.name).map(s => s.story.trim());
 
 export function initLive(page, sendImpl = send) {
   const slot = state.data.stories.length;

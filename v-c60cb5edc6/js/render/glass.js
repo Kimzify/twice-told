@@ -4,7 +4,7 @@
 
 import { TAU, clamp, hash, lerp, prog, soft } from '../math.js';
 import { currentStory, state } from '../state.js';
-import { AGAIN, PEER, inPile, inRound, launch, looks, order, puts, rounds, stay, waits } from '../animation/timeline.js';
+import { AGAIN, PEER, inPile, inRound, launch, looks, order, puts, stay, waits } from '../animation/timeline.js';
 import { canvas } from './brush.js';
 import { anchor } from './stage-gl.js';
 

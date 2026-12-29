@@ -58,7 +58,8 @@ export function hint(text = '') {
   $('#hint').textContent = text;
 }
 
-const examples = () => state.data.stories.filter(s => s.name).map(s => s.story.trim());
+// The stories that come with the page. The one a person typed has no name.
+export const examples = () => state.data.stories.filter(s => s.name).map(s => s.story.trim());
 
 export function measure() {
   const n = sizeOf($('#story').value);

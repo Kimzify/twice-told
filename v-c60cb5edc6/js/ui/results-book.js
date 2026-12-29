@@ -116,7 +116,8 @@ export function sync() {
   const ready = open && state.T > state.K.S7 + 0.6;
   away('#above', !ready);
   away('#below', !ready);
-  away('#meet', open);
+  $('#pile').classList.toggle('beside', ready);
+  $('#read').target = ready ? '_blank' : ''; // the scenes that were found stay open
   away('#none', !(state.K.none && state.T > state.K.S4 + 3.6));
 
   if (open) writeTitle(written(state.T));
