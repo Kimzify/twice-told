@@ -27,6 +27,7 @@ from twice_told.front import (
     APP,
     PAGE,
     PRIVACY,
+    check_coffee,
     connect,
     library_size,
     statistics,
@@ -146,6 +147,7 @@ def main() -> None:
     # The folder is emptied in part, so it must be the one made for this.
     if not (out / ".git").exists():
         raise SystemExit(f"{out} is not a copy of the repository of the page")
+    check_coffee()
     print(f"{out}: {build(APP, out, ' '.join(servers), library_size())}")
 
 

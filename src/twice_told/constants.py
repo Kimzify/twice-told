@@ -28,6 +28,8 @@ BEST = {
         "quote": "",  # a real answer can miss it too: then the page chooses a sentence itself
     },
 }
+# Where the cup of coffee leads in the test: an address that is kept free for examples (RFC 2606), so it is nobody's page.
+COFFEE = "https://example.com/buy-me-a-coffee"
 # Any scenes will do here: they only fill the shelves and the magnifying glass.
 OTHERS = [59, 6960, 439, 1919, 2845, 5666, 4110, 2637, 591, 6412, 9078, 60, 6961, 440, 1920, 2846, 4111]
 

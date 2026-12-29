@@ -40,7 +40,7 @@ from pydantic import BaseModel
 from starlette.middleware.cors import CORSMiddleware
 from starlette.middleware.trustedhost import TrustedHostMiddleware
 
-from twice_told import constants, door, receipts, saved, settings
+from twice_told import constants, door, front, receipts, saved, settings
 from twice_told.front import APP, PAGE, PRIVACY, connect, library_size, with_contact
 from twice_told.gemini import blocked
 from twice_told.library import ROOT, open_db
@@ -289,10 +289,11 @@ for folder in ("css", "js", "assets", "data"):
 
 
 def use_constants() -> None:
-    """Answer without Gemini. These searches get their own file, so they never mix with real ones."""
+    """Answer without Gemini. These searches get their own file, so they never mix with real ones. The cup of coffee leads nowhere."""
     global search, rerank, store
     search, rerank, store = constants.search, constants.rerank, saved.File
     saved.FILE = saved.FILE.with_name("test_searches.db")
+    front.coffee = lambda: constants.COFFEE
 
 
 def main() -> None:
@@ -304,6 +305,7 @@ def main() -> None:
         print("Test: every story gets the same answer, and Gemini is not used.")
     if settings.online() and not (settings.INVITE and settings.HOSTS):
         raise SystemExit("Online, the site needs TWICE_TOLD_INVITE and TWICE_TOLD_HOSTS: every search costs money.")
+    front.check_coffee()
     host = "0.0.0.0" if settings.online() else HOST
     port = int(os.environ.get("PORT") or (TEST_PORT if test else PORT))
     # With an invite there is no list of requests, because it would hold the invite link.
