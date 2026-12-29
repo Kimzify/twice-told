@@ -14,6 +14,17 @@
   display: block;
 }
 
+/* While somebody reads, the pile stands beside the open book, when the window is wide enough (layout in page.js). */
+.wide > #pile.beside {
+  --wide: var(--beside);
+  display: block;
+  animation: come .35s;
+}
+
+@keyframes come {
+  from { opacity: 0; }
+}
+
 /* The shadow on the floor */
 #pile::after {
   content: "";
@@ -89,6 +100,10 @@
 @media (prefers-reduced-motion: reduce) {
   #pile > :not([hidden]) {
     transition: none;
+  }
+
+  .wide > #pile.beside {
+    animation: none;
   }
 
   #coffee .steam {

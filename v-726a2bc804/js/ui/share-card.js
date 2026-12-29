@@ -97,7 +97,7 @@ export function setRows(g, parts, w, h) {
   }
 }
 
-const ADDRESS = 'kimzify.github.io/twice-told';
+const ADDRESS = 'twicetoldstory.com';
 const cut = (text, most) => ([...text].length > most ? [...text].slice(0, most).join('').replace(/\s\S*$/, '') + ' \u2026' : text);
 
 export function paintCard(shape, r, quote, mine) {

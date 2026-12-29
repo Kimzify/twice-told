@@ -2,27 +2,27 @@
 
 > A free website: write a true story from your life, in any language, and read the scenes from 147 classic books where somebody lives through something similar.
 
-The search needs a person and a browser: open https://kimzify.github.io/twice-told/ and write the story there. The pages below are plain text.
+The search needs a person and a browser: open https://twicetoldstory.com/ and write the story there. The pages below are plain text.
 
 ## Pages
 
-- [How it works](https://kimzify.github.io/twice-told/about/): the search, languages, limits and privacy
-- [Books](https://kimzify.github.io/twice-told/books/): all 147 books, by author
-- [Scenes](https://kimzify.github.io/twice-told/scenes/): all subjects
+- [How it works](https://twicetoldstory.com/about/): the search, languages, limits and privacy
+- [Books](https://twicetoldstory.com/books/): all 147 books, by author
+- [Scenes](https://twicetoldstory.com/scenes/): all subjects
 
 ## Scenes by subject
 
-- [Losing a parent](https://kimzify.github.io/twice-told/scenes/losing-a-parent/): David Copperfield, Agnes Grey, The Journal of a Disappointed Man, Anne of Green Gables
-- [Growing apart from a friend](https://kimzify.github.io/twice-told/scenes/growing-apart-from-a-friend/): Anne of the Island, A Portrait of the Artist as a Young Man, The Picture of Dorian Gray, Dubliners
-- [The first days at a new school](https://kimzify.github.io/twice-told/scenes/first-day-at-a-new-school/): Jane Eyre, American Indian Stories, The Promised Land, David Copperfield
-- [Being homesick](https://kimzify.github.io/twice-told/scenes/homesickness/): The Wind in the Willows, A Portrait of the Artist as a Young Man, Mrs. Spring Fragrance, The Adventures of Tom Sawyer
-- [Fighting with a brother or sister](https://kimzify.github.io/twice-told/scenes/fighting-with-a-brother-or-sister/): Little Women, The Mill on the Floss, Middlemarch
-- [Feeling embarrassed](https://kimzify.github.io/twice-told/scenes/feeling-embarrassed/): Great Expectations, The Diary of a Nobody, Pride and Prejudice, The Adventures of Tom Sawyer
-- [Feeling guilty](https://kimzify.github.io/twice-told/scenes/feeling-guilty/): Great Expectations, Emma, Adventures of Huckleberry Finn
-- [Losing a pet](https://kimzify.github.io/twice-told/scenes/losing-a-pet/): Little Women, David Copperfield, Agnes Grey, Cranford
-- [Worrying about money](https://kimzify.github.io/twice-told/scenes/money-worries/): The Gift of the Magi, The Promised Land, Martin Eden
-- [An unhappy marriage](https://kimzify.github.io/twice-told/scenes/an-unhappy-marriage/): Summer, The Tenant of Wildfell Hall, The Odd Women, Agnes Grey
-- [Meeting an old love again](https://kimzify.github.io/twice-told/scenes/meeting-an-old-love-again/): Persuasion, The Great Gatsby, Washington Square, Bliss, and Other Stories
+- [Losing a parent](https://twicetoldstory.com/scenes/losing-a-parent/): David Copperfield, Agnes Grey, The Journal of a Disappointed Man, Anne of Green Gables
+- [Growing apart from a friend](https://twicetoldstory.com/scenes/growing-apart-from-a-friend/): Anne of the Island, A Portrait of the Artist as a Young Man, The Picture of Dorian Gray, Dubliners
+- [The first days at a new school](https://twicetoldstory.com/scenes/first-day-at-a-new-school/): Jane Eyre, American Indian Stories, The Promised Land, David Copperfield
+- [Being homesick](https://twicetoldstory.com/scenes/homesickness/): The Wind in the Willows, A Portrait of the Artist as a Young Man, Mrs. Spring Fragrance, The Adventures of Tom Sawyer
+- [Fighting with a brother or sister](https://twicetoldstory.com/scenes/fighting-with-a-brother-or-sister/): Little Women, The Mill on the Floss, Middlemarch
+- [Feeling embarrassed](https://twicetoldstory.com/scenes/feeling-embarrassed/): Great Expectations, The Diary of a Nobody, Pride and Prejudice, The Adventures of Tom Sawyer
+- [Feeling guilty](https://twicetoldstory.com/scenes/feeling-guilty/): Great Expectations, Emma, Adventures of Huckleberry Finn
+- [Losing a pet](https://twicetoldstory.com/scenes/losing-a-pet/): Little Women, David Copperfield, Agnes Grey, Cranford
+- [Worrying about money](https://twicetoldstory.com/scenes/money-worries/): The Gift of the Magi, The Promised Land, Martin Eden
+- [An unhappy marriage](https://twicetoldstory.com/scenes/an-unhappy-marriage/): Summer, The Tenant of Wildfell Hall, The Odd Women, Agnes Grey
+- [Meeting an old love again](https://twicetoldstory.com/scenes/meeting-an-old-love-again/): Persuasion, The Great Gatsby, Washington Square, Bliss, and Other Stories
 
 ## Questions
 

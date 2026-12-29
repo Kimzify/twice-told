@@ -86,6 +86,10 @@ export function layout() {
     width: R.w + 'px',
     height: R.h - (state.view.narrow ? 34 : 8) + 'px',
   });
+  // The pile of books also stands beside the open book, where its words stay large enough to read (pile.css).
+  const beside = Math.min(210, w - R.x - R.w - Math.min(34, w * 0.022) - 10);
+  s.classList.toggle('wide', !state.view.narrow && beside >= 150);
+  $('#pile').style.setProperty('--beside', beside + 'px');
   $('#below').classList.toggle('roomy', !state.view.narrow && R.w >= 740);
   $('#below').style.setProperty('--book', R.w + 'px');
   $('#below').style.top = R.y + R.h + (state.view.narrow ? 12 : 16) + 'px';
