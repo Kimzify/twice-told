@@ -23,6 +23,12 @@ The search needs a person and a browser: open https://twicetoldstory.com/ and wr
 - [Worrying about money](https://twicetoldstory.com/scenes/money-worries/): The Gift of the Magi, The Promised Land, Martin Eden
 - [An unhappy marriage](https://twicetoldstory.com/scenes/an-unhappy-marriage/): Summer, The Tenant of Wildfell Hall, The Odd Women, Agnes Grey
 - [Meeting an old love again](https://twicetoldstory.com/scenes/meeting-an-old-love-again/): Persuasion, The Great Gatsby, Washington Square, Bliss, and Other Stories
+- [Loneliness](https://twicetoldstory.com/scenes/loneliness/): The Garden Party, and Other Stories, White Nights, and Other Stories, Winesburg, Ohio
+- [Unrequited love](https://twicetoldstory.com/scenes/unrequited-love/): Great Expectations, Jane Eyre, A Tale of Two Cities, Dracula
+- [Regret](https://twicetoldstory.com/scenes/regret/): The Death of Ivan Ilyitch, Mrs. Dalloway, Persuasion, Fathers and Children
+- [Starting life in a new country](https://twicetoldstory.com/scenes/starting-life-in-a-new-country/): The Rise of David Levinsky, A Daughter of the Samurai, Mrs. Spring Fragrance
+- [Losing a child](https://twicetoldstory.com/scenes/losing-a-child/): The Schoolmistress, and Other Stories, Letters of a Woman Homesteader, The Brothers Karamazov, Bleak House
+- [Leaving home](https://twicetoldstory.com/scenes/leaving-home/): Great Expectations, Anne of the Island, The Getting of Wisdom, Sons and Lovers
 
 ## Questions
 
